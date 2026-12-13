@@ -1,0 +1,40 @@
+# UsualPlate docs
+
+UsualPlate is a SaaS restaurant ordering system for Pakistan: QR menu, meal preferences, add person, bill split, kitchen screen and POS, sold to restaurants on a monthly subscription.
+
+This repository holds the documents and the clickable prototype only. Product development happens in a separate repository.
+
+## Contents
+
+| Path | What it is |
+| --- | --- |
+| [docs/business-document.md](docs/business-document.md) | Business document (Roman Urdu). Live version: https://claude.ai/artifact/8pA4RdVy6LMyoLHZVLG6gM |
+| [docs/pitch-deck/UsualPlate-pitch-deck.pdf](docs/pitch-deck/UsualPlate-pitch-deck.pdf) | Pitch deck, 14 slides (English). Live version: https://claude.ai/artifact/PGCt5k5PFZLSpDHHVNmCpL |
+| `docs/pitch-deck/source/` | Deck source: one HTML file per slide, plus `deck.css` and `deck.json` |
+| [prototype/](prototype/) | Customer mobile prototype, plain HTML, CSS and JavaScript |
+
+## Customer prototype
+
+The screen a customer sees after scanning the table QR code: name, meal preferences, a menu sorted for each person, dish customisation, add person, order status with the kitchen ticket, and the bill split (own order or equal, cash 16% or card 8% tax).
+
+Open `prototype/index.html` in a browser, or serve the folder:
+
+```powershell
+python -m http.server 8765 --directory prototype
+```
+
+Then open http://localhost:8765 on a phone on the same Wi-Fi, or in a browser at phone width.
+
+- **Themes:** the palette button at the top switches between Desi Classic, Modern Cafe and Night Grill.
+- **Demo shortcuts:** `?demo=menu`, `?demo=cart`, `?demo=status` or `?demo=bill` load a table of three (Ali, Sara with a nut allergy, Hamza vegetarian). Add `&theme=night`, `&pay=card` or `&split=equal`.
+- **Tested** at 320, 375 and 430 px wide: no sideways scrolling, and every button is at least 44 px tall.
+
+"Koyla Ghar" is a made-up demo restaurant. The dish photos and prices come from a real restaurant's printed menu, so get that restaurant's permission before showing the prototype outside the team.
+
+## Contact
+
+| Name | WhatsApp |
+| --- | --- |
+| Nofel Shahzad | 0334 4381533 |
+| Ahmad Ishaq | 0317 4485314 |
+| Haziq Nadeem | 0334 4190427 |
