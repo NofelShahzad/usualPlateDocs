@@ -97,3 +97,17 @@ body.kds{--bg:#0F1211;--surface:#1A1F1D;--surface2:#252B28;--text:#F4F1EA;--mute
 .qrbox svg{width:100%;height:100%}
 select.input{appearance:auto}
 @media (max-width:460px){.mrow{grid-template-columns:56px minmax(0,1fr)}.mrow>.chip{grid-column:1/-1}}
+
+/* Kitchen on a wall screen: everything grows with the screen so it reads from across the kitchen. */
+.tk-h .key{flex-shrink:0;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--text);color:var(--bg);font:800 16px "Bricolage Grotesque",sans-serif}
+.kds-hint{margin:0;padding:6px 16px 16px;color:var(--muted);font-size:14px}
+@media (min-width:1280px){
+  body.kds{font-size:clamp(16px,1.15vw,26px)}
+  .kds .ops-top h1,.kds .clock{font-size:1.4em}
+  .kds .col h2{font-size:1.1em}
+  .kds .tk-h .tn{font-size:1.7em}.kds .tk-h .age{font-size:1.25em}.kds .tk-h .key{width:1.8em;height:1.8em;font-size:1em}
+  .kds .tk-al{font-size:1em}
+  .kds .tk li .q{font-size:1.35em}.kds .tk li .d b{font-size:1.2em}.kds .tk li .d small{font-size:.95em}.kds .tk li .who{font-size:.85em}
+  .kds .tk-f .btn{font-size:1em;min-height:2.6em}
+  .kds-hint{font-size:.85em}
+}
