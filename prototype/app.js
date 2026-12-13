@@ -129,6 +129,8 @@ function cart() {
 
 const STEPS = ['Order received', 'Accepted by staff', 'Cooking in the kitchen', 'On its way to your table'];
 function status() {
+  const live = API && S.orderId ? DB.orders.find(o => o.id === S.orderId) : null; // real kitchen progress when the demo server runs
+  if (live) S.step = { new: 1, cooking: 2, ready: 3, served: 4, paid: 4 }[live.status] ?? S.step;
   const all = S.sent;
   const allergy = all.some(c => person(c.for)?.prefs.allergy.length);
   return `<div class="pad stack fade">
@@ -298,9 +300,9 @@ document.addEventListener('click', e => {
     tocart: () => go('cart'), tomenu: () => go('menu'),
     rm: () => { S.cart = S.cart.filter(c => c.u !== +t.dataset.u); render(); },
     send: () => {
-      pushOrder(5, 'QR', S.cart.map(c => { const p = person(c.for); return { dish: c.dish, who: p ? p.name : 'Shared', qty: c.qty, size: c.size, spice: dish(c.dish).spice ? c.spice : null, leave: [...c.leave], allergy: p ? [...p.prefs.allergy] : [], done: false, price: c.price }; }));
+      S.orderId = pushOrder(5, 'QR', S.cart.map(c => { const p = person(c.for); return { dish: c.dish, who: p ? p.name : 'Shared', qty: c.qty, size: c.size, spice: dish(c.dish).spice ? c.spice : null, leave: [...c.leave], allergy: p ? [...p.prefs.allergy] : [], done: false, price: c.price }; })).id;
       S.sent.push(...S.cart); S.cart = []; S.step = 0; go('status'); toast('Order sent to the kitchen');
-      startTimer();
+      if (!API) startTimer();
     },
     waiter: () => { S.waiter = true; flagTable(5, 'waiter'); render(); toast('A waiter is coming to table 5'); },
     tobill: () => go('bill'),
@@ -332,5 +334,6 @@ function startTimer() { clearInterval(timer); timer = setInterval(() => { if (S.
   S.screen = to; if (q.get('pay') === 'card') S.pay = 'card'; if (q.get('split') === 'equal') S.split = 'equal';
 })();
 try { const th = localStorage.getItem('up-theme'); if (th) document.documentElement.dataset.skin = th; } catch { }
+onDB(() => { if (S.screen === 'status') render(); });
 render();
 if (new URLSearchParams(location.search).has('check')) setTimeout(() => { const w = document.documentElement.scrollWidth; document.title = 'W=' + w + ' vw=' + innerWidth + [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.people,.tabs,.reco,.sheet,.bar,.toast'); }).slice(0, 5).map(e => ' ' + e.className).join(''); }, 300);

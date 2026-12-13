@@ -28,23 +28,52 @@ function seedDB() {
     .map(([food, method], i) => ({ id: 1 + i, food, method, tax: r2(food * TAX[method]), at: now - (11 - i) * 22 * MIN }));
   return { orders, paid, nextId: 200 };
 }
+/* With server.py running, every device shares one copy of the orders (phone -> kitchen TV -> POS).
+   Without it (plain file or claude.ai link), orders stay in this browser's localStorage. */
+const API = (() => {
+  if (!/^https?:$/.test(location.protocol)) return null;
+  try { const x = new XMLHttpRequest(); x.open('GET', 'api/db', false); x.send(); return x.status === 200 && 'v' in JSON.parse(x.responseText) ? 'api/db' : null; } catch { return null; }
+})();
+let VER = 0;
+function sync(method, body) {
+  const x = new XMLHttpRequest(); x.open(method, API, false); x.setRequestHeader('Content-Type', 'application/json');
+  x.send(body ? JSON.stringify(body) : null); return { status: x.status, data: JSON.parse(x.responseText || 'null') };
+}
 function loadDB() {
+  if (API) {
+    try { const r = sync('GET').data; VER = r.v; DB = r.db; } catch { }
+    if (!DB || !DB.orders) { DB = seedDB(); saveDB(); }
+    return DB;
+  }
   try { DB = JSON.parse(localStorage.getItem(STORE_KEY)); } catch { DB = null; }
   if (!DB || !DB.orders) { DB = seedDB(); saveDB(); }
   return DB;
 }
-function saveDB() { try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch { } listeners.forEach(f => f()); }
+function saveDB() {
+  if (API) {
+    try {
+      const r = sync('PUT', { base: VER, db: DB });
+      if (r.status === 200) VER = r.data.v;
+      else if (r.status === 409) { VER = r.data.v; DB = r.data.db; listeners.forEach(f => f()); return false; } // someone else saved first
+    } catch { }
+  } else { try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch { } }
+  listeners.forEach(f => f());
+  return true;
+}
+// Load, change, save; if another device saved in between, redo the change on their copy.
+function mutate(fn) { for (let i = 0; i < 4; i++) { loadDB(); const out = fn(DB); if (saveDB() !== false) return out; } }
 function onDB(f) { listeners.push(f); }
-function resetDB() { DB = seedDB(); saveDB(); }
-addEventListener('storage', e => { if (e.key === STORE_KEY) { loadDB(); listeners.forEach(f => f()); } });
+function resetDB() { if (API) loadDB(); DB = seedDB(); saveDB(); }
+addEventListener('storage', e => { if (!API && e.key === STORE_KEY) { loadDB(); listeners.forEach(f => f()); } });
+if (API) setInterval(async () => {
+  try { const r = await (await fetch(API, { cache: 'no-store' })).json(); if (r.v !== VER && r.db) { VER = r.v; DB = r.db; listeners.forEach(f => f()); } } catch { }
+}, 1500);
 
 function pushOrder(table, src, items) {
-  loadDB();
-  const o = { id: DB.nextId++, table, src, at: Date.now(), status: 'new', items };
-  DB.orders.push(o); saveDB(); return o;
+  return mutate(db => { const o = { id: db.nextId++, table, src, at: Date.now(), status: 'new', items }; db.orders.push(o); return o; });
 }
-function updateOrder(id, fn) { loadDB(); const o = DB.orders.find(x => x.id === id); if (o) { fn(o); saveDB(); } return o; }
-function flagTable(table, flag) { loadDB(); const o = DB.orders.filter(x => x.table === table && x.status !== 'paid').pop(); if (o) { o[flag] = true; saveDB(); } }
+function updateOrder(id, fn) { return mutate(db => { const o = db.orders.find(x => x.id === id); if (o) fn(o); return o; }); }
+function flagTable(table, flag) { mutate(db => { const o = db.orders.filter(x => x.table === table && !['paid', 'cancelled'].includes(x.status)).pop(); if (o) o[flag] = true; }); }
 
 /* Bill for one order. Shared items are divided equally between the named guests. */
 function billFor(o, split, method) {

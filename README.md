@@ -22,12 +22,13 @@ Online (private, open while signed in to claude.ai): https://claude.ai/artifact/
 Or open `prototype/index.html` in a browser, or serve the folder:
 
 ```powershell
-python -m http.server 8765 --directory prototype
+cd prototype
+python server.py
 ```
 
 Then open http://localhost:8765 on a phone on the same Wi-Fi, or in a browser at phone width.
 
-- **Staff screens:** `kitchen.html` (kitchen display), `pos.html` (floor map, orders, bill split, payment, closing report) and `manager.html` (today's sales, customer preferences, menu with prices and sold-out switch, table QR codes, staff, tax rates). An order sent from the customer screen shows up live on the kitchen and POS screens open in the same browser.
+- **Staff screens:** `kitchen.html` (kitchen display), `pos.html` (floor map, orders, bill split, payment, closing report) and `manager.html` (today's sales, customer preferences, menu with prices and sold-out switch, table QR codes, staff, tax rates). With `server.py` running, an order placed on any phone shows up on the kitchen screen and POS on other devices within a couple of seconds, and the customer sees the kitchen's progress. Opened as plain files or through the claude.ai link, screens only share orders inside one browser.
 - **Themes:** the palette button at the top switches between Desi Classic, Modern Cafe and Night Grill.
 - **Demo shortcuts:** `?demo=menu`, `?demo=cart`, `?demo=status` or `?demo=bill` load a table of three (Ali, Sara with a nut allergy, Hamza vegetarian). Add `&theme=night`, `&pay=card` or `&split=equal`.
 - **Tested** at 320, 375 and 430 px wide: no sideways scrolling, and every button is at least 44 px tall.
