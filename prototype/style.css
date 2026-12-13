@@ -1,15 +1,15 @@
 /* Three themes. Each restaurant would pick its own colours in the real product. */
-:root,[data-theme="desi"]{
+:root,[data-skin="desi"]{
   --bg:#FBF7EE;--surface:#FFFFFF;--surface2:#F0E8D6;--text:#1D2B24;--muted:#5E6A62;--line:#E3D9C3;
   --primary:#1D2B24;--on-primary:#FBF7EE;--accent:#C23B22;--on-accent:#fff;--soft:#E7F0EA;--soft-text:#2F6B4A;
   --warn-bg:#FCE9E4;--warn-text:#A3301B;--gold:#EDB63E;--shadow:0 1px 2px #1d2b2414,0 8px 24px #1d2b2412;
 }
-[data-theme="cafe"]{
+[data-skin="cafe"]{
   --bg:#F7F1E8;--surface:#FFFDF9;--surface2:#EADFCF;--text:#3B2418;--muted:#7A6455;--line:#E2D4C1;
   --primary:#4A2E1F;--on-primary:#FFF8EE;--accent:#B8682E;--on-accent:#fff;--soft:#F3E6D3;--soft-text:#7A4A22;
   --warn-bg:#FBE5DD;--warn-text:#9C3417;--gold:#D9A441;--shadow:0 1px 2px #3b241814,0 8px 24px #3b241812;
 }
-[data-theme="night"]{
+[data-skin="night"]{
   --bg:#111312;--surface:#1B1E1C;--surface2:#262A27;--text:#F3EDE2;--muted:#A9ABA3;--line:#30352F;
   --primary:#EDB63E;--on-primary:#1A1406;--accent:#EDB63E;--on-accent:#1A1406;--soft:#2A2617;--soft-text:#F0C761;
   --warn-bg:#3A1F1A;--warn-text:#FF9C86;--gold:#EDB63E;--shadow:0 1px 2px #0006,0 8px 24px #0005;

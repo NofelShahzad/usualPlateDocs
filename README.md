@@ -17,7 +17,9 @@ This repository holds the documents and the clickable prototype only. Product de
 
 The screen a customer sees after scanning the table QR code: name, meal preferences, a menu sorted for each person, dish customisation, add person, order status with the kitchen ticket, and the bill split (own order or equal, cash 16% or card 8% tax).
 
-Open `prototype/index.html` in a browser, or serve the folder:
+Online (private, open while signed in to claude.ai): https://claude.ai/artifact/1zrYtc4ykHfganoh2MQKXh
+
+Or open `prototype/index.html` in a browser, or serve the folder:
 
 ```powershell
 python -m http.server 8765 --directory prototype

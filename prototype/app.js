@@ -294,7 +294,7 @@ function personSheet() {
 }
 const THEMES = [['desi', 'Desi Classic', 'Deep green and chilli red', ['#1D2B24', '#C23B22', '#FBF7EE']], ['cafe', 'Modern Cafe', 'Cream and coffee brown', ['#4A2E1F', '#B8682E', '#F7F1E8']], ['night', 'Night Grill', 'Charcoal and gold', ['#111312', '#EDB63E', '#F3EDE2']]];
 function themeSheet() {
-  const cur = document.documentElement.dataset.theme;
+  const cur = document.documentElement.dataset.skin;
   openSheet(`<div class="grab"><button class="x" data-act="close" aria-label="Close">×</button></div>
     <div class="pad stack" style="padding-top:28px"><h2 style="font-size:24px">Restaurant theme</h2>
     <p class="muted small" style="margin-top:4px">Each restaurant picks its own colours and logo. Try three looks.</p>
@@ -326,7 +326,7 @@ document.addEventListener('click', e => {
   const a = t.dataset.act, v = t.dataset.v;
   const A = {
     themes: themeSheet,
-    theme: () => { document.documentElement.dataset.theme = v; try { localStorage.setItem('up-theme', v); } catch { } themeSheet(); render(); },
+    theme: () => { document.documentElement.dataset.skin = v; try { localStorage.setItem('up-theme', v); } catch { } themeSheet(); render(); },
     close: closeSheet,
     start: () => {
       const name = ($('#nm').value || '').trim() || 'You';
@@ -394,6 +394,6 @@ function startTimer() { clearInterval(timer); timer = setInterval(() => { if (S.
   if (to === 'status' || to === 'bill') { S.sent = S.cart; S.cart = []; S.step = to === 'bill' ? 3 : 1; }
   S.screen = to; if (q.get('pay') === 'card') S.pay = 'card'; if (q.get('split') === 'equal') S.split = 'equal';
 })();
-try { const th = localStorage.getItem('up-theme'); if (th) document.documentElement.dataset.theme = th; } catch { }
+try { const th = localStorage.getItem('up-theme'); if (th) document.documentElement.dataset.skin = th; } catch { }
 render();
 if (new URLSearchParams(location.search).has('check')) setTimeout(() => { const w = document.documentElement.scrollWidth; document.title = 'W=' + w + ' vw=' + innerWidth + [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.people,.tabs,.reco,.sheet,.bar,.toast'); }).slice(0, 5).map(e => ' ' + e.className).join(''); }, 300);
