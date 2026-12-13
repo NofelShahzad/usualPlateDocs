@@ -118,9 +118,15 @@ function groups(list) {
   if (shared.length) g.push({ p: { id: 'all', name: 'Shared by everyone' }, items: shared });
   return g;
 }
+const toItem = c => { const p = person(c.for); return { dish: c.dish, who: p ? p.name : 'Shared', qty: c.qty, size: c.size, spice: dish(c.dish).spice ? c.spice : null, leave: [...c.leave], allergy: p ? [...p.prefs.allergy] : [], done: false, price: c.price }; };
+// The table's latest order, if the kitchen hasn't started it yet (only then can it still change).
+function editable() {
+  const o = S.orderId && DB.orders.find(x => x.id === S.orderId);
+  return o && o.status === 'new' && (API || S.step < 2) ? o : null;
+}
 function cart() {
   if (!S.cart.length) return `<div class="empty fade"><h2>Nothing added yet</h2><p>Pick dishes from the menu for each person.</p><button class="btn btn-primary" data-act="tomenu">Back to menu</button></div>`;
-  return `<div class="pad stack fade"><div class="eyebrow">Step 2 of 2 · Review</div><h2 style="font-size:26px">Your table's order</h2>
+  return `<div class="pad stack fade">${S.editOrder ? `<div class="eyebrow">Change order</div><h2 style="font-size:26px">Change your order</h2><div class="note">The kitchen hasn't started yet, so you can still change or remove dishes. Tap “Update order” when done.</div>` : `<div class="eyebrow">Step 2 of 2 · Review</div><h2 style="font-size:26px">${editable() ? 'Add to your order' : "Your table's order"}</h2>${editable() ? '<div class="note">The kitchen hasn\'t started your order yet, so these dishes join the same order.</div>' : ''}`}
     ${groups(S.cart).map(g => `<div class="card"><div class="who"><span class="av">${g.p.id === 'all' ? '★' : esc(initials(g.p.name))}</span><h3>${esc(g.p.name)}</h3></div>
       ${g.items.map(c => lineHTML(c, true)).join('')}</div>`).join('')}
     <button class="btn btn-ghost btn-block" data-act="tomenu">+ Add more dishes</button>
@@ -138,6 +144,7 @@ function status() {
     <div class="card"><ol class="track">${STEPS.map((s, i) => `<li class="${i < S.step ? 'done' : i === S.step ? 'now' : ''}"><i>${i < S.step ? '✓' : i + 1}</i><span>${s}${i === 1 && allergy ? '<br><small class="muted">Staff confirmed the allergy note</small>' : ''}</span></li>`).join('')}</ol></div>
     <div class="row"><button class="btn btn-ghost" style="flex:1" data-act="waiter">${S.waiter ? '✓ Waiter coming' : '🔔 Call waiter'}</button>
       <button class="btn btn-ghost" style="flex:1" data-act="tomenu">+ Order more</button></div>
+    ${editable() ? `<button class="btn btn-ghost btn-block" data-act="editorder">✎ Change order <small>· kitchen hasn't started yet</small></button>` : ''}
     <h3 style="margin-top:20px">What the kitchen sees</h3>
     <p class="small muted" style="margin:0">Every dish carries the name and preferences of the person it is for.</p>
     <div class="ticket">KHYBER KOYLA KARAHI · KITCHEN · T5<hr>${all.map(c => {
@@ -247,7 +254,7 @@ function bar() {
     case 'welcome': return b('Start ordering', '→', 'start', 'btn-accent');
     case 'prefs': return b('Show my menu', '→', 'prefsdone');
     case 'menu': return n ? b(`View order · ${n} item${n > 1 ? 's' : ''}`, rs(sum), 'tocart', 'btn-accent') : '';
-    case 'cart': return S.cart.length ? b('Send to kitchen', rs(sum), 'send', 'btn-accent') : '';
+    case 'cart': return S.editOrder ? b(S.cart.length ? 'Update order' : 'Cancel order', S.cart.length ? rs(sum) : '', 'send', 'btn-accent') : S.cart.length ? b(editable() ? 'Add to my order' : 'Send to kitchen', rs(sum), 'send', 'btn-accent') : '';
     case 'status': return b('View bill and split', '→', 'tobill');
     case 'bill': return b(S.pay === 'card' ? 'Ask for card machine' : 'Pay cash at table', rs(billData().grand, 1), 'paid', 'btn-accent');
     default: return '';
@@ -300,9 +307,29 @@ document.addEventListener('click', e => {
     tocart: () => go('cart'), tomenu: () => go('menu'),
     rm: () => { S.cart = S.cart.filter(c => c.u !== +t.dataset.u); render(); },
     send: () => {
-      S.orderId = pushOrder(5, 'QR', S.cart.map(c => { const p = person(c.for); return { dish: c.dish, who: p ? p.name : 'Shared', qty: c.qty, size: c.size, spice: dish(c.dish).spice ? c.spice : null, leave: [...c.leave], allergy: p ? [...p.prefs.allergy] : [], done: false, price: c.price }; })).id;
-      S.sent.push(...S.cart); S.cart = []; S.step = 0; go('status'); toast('Order sent to the kitchen');
-      if (!API) startTimer();
+      const items = S.cart.map(toItem), ex = editable(), tag = id => S.cart.forEach(c => c.oid = id);
+      if (S.editOrder && ex) {                       // changing an order the kitchen hasn't started
+        if (!items.length) { updateOrder(ex.id, o => { o.status = 'cancelled'; }); toast('Order cancelled'); }
+        else { updateOrder(ex.id, o => { o.items = items; o.updatedAt = Date.now(); }); tag(ex.id); S.sent.push(...S.cart); toast('Order updated. The kitchen sees the change.'); }
+      } else if (S.editOrder) {                      // kitchen started while the customer was editing
+        const orig = new Set(S.editBackup.map(c => c.u)), extra = S.cart.filter(c => !orig.has(c.u));
+        S.sent.push(...S.editBackup);
+        if (extra.length) { const id = pushOrder(5, 'QR', extra.map(toItem)).id; extra.forEach(c => c.oid = id); S.sent.push(...extra); S.orderId = id; }
+        toast(`The kitchen already started cooking, so the order can't be changed.${extra.length ? ' New dishes went as an extra order.' : ''}`);
+      } else if (ex) {                               // ordering more before cooking starts: same order
+        updateOrder(ex.id, o => { o.items.push(...items); o.updatedAt = Date.now(); }); tag(ex.id); S.sent.push(...S.cart);
+        toast('Added to your order. The kitchen hasn\'t started yet.');
+      } else {
+        S.orderId = pushOrder(5, 'QR', items).id; tag(S.orderId); S.sent.push(...S.cart); S.step = 0;
+        toast('Order sent to the kitchen'); if (!API) startTimer();
+      }
+      S.cart = []; S.editOrder = null; S.editBackup = null; go(S.sent.length ? 'status' : 'menu');
+    },
+    editorder: () => {
+      const ex = editable();
+      if (!ex) return toast('The kitchen has started cooking, so the order can\'t be changed. You can still order more.');
+      S.editOrder = ex.id; S.editBackup = S.sent.filter(c => c.oid === ex.id);
+      S.cart = S.editBackup.map(c => ({ ...c, leave: [...c.leave] })); S.sent = S.sent.filter(c => c.oid !== ex.id); go('cart');
     },
     waiter: () => { S.waiter = true; flagTable(5, 'waiter'); render(); toast('A waiter is coming to table 5'); },
     tobill: () => go('bill'),

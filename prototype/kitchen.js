@@ -11,7 +11,7 @@
     const al = [...new Set(o.items.flatMap(i => i.allergy.map(a => `${a.toUpperCase()} (${i.who})`)))];
     const [to, label, bcls] = NEXT[o.status];
     return `<article class="tk${cls}" aria-label="Table ${o.table}">
-      <div class="tk-h"><span class="key" title="Press ${k} on the keyboard or bump bar">${k}</span><span class="tn">T${o.table}</span><span class="src">${o.src}</span><span class="age" data-at="${o.at}">${age(o.at)}</span></div>
+      <div class="tk-h"><span class="key" title="Press ${k} on the keyboard or bump bar">${k}</span><span class="tn">T${o.table}</span><span class="src">${o.src}</span>${o.updatedAt && Date.now() - o.updatedAt < 5 * MIN ? '<span class="upd">UPDATED</span>' : ''}<span class="age" data-at="${o.at}">${age(o.at)}</span></div>
       ${al.length ? `<div class="tk-al">⚠ ALLERGY: ${esc(al.join(', '))}</div>` : ''}
       <ul>${o.items.map((i, n) => {
         const d = dish(i.dish), m = itemMods(i, d);
@@ -21,7 +21,7 @@
       }).join('')}</ul>
       <div class="tk-f"><button class="btn ${bcls}" data-act="move" data-id="${o.id}" data-to="${to}">${label}</button></div></article>`;
   }
-  let order = [];
+  let order = []; const upd = {}, startT = Date.now();
   function render() {
     const live = DB.orders.filter(o => NEXT[o.status]).sort((a, b) => a.at - b.at);
     order = COLS.flatMap(([k]) => live.filter(o => o.status === k)).slice(0, 9);
@@ -30,6 +30,7 @@
       return `<section class="col" aria-label="${t}"><h2>${t} <b>${list.length}</b></h2><div class="list">${list.map(o => ticket(o, order.indexOf(o) + 1 || '·')).join('') || '<div class="empty">Nothing here</div>'}</div></section>`;
     }).join('');
     const fresh = DB.orders.filter(o => !seen.has(o.id));
+    DB.orders.forEach(o => { if (o.updatedAt && seen.has(o.id) && o.updatedAt > (upd[o.id] || startT)) toast(`Table ${o.table} changed their order`); if (o.updatedAt) upd[o.id] = o.updatedAt; });
     if (fresh.length) { toast(`New order: table ${fresh.map(o => o.table).join(', ')}`); fresh.forEach(o => seen.add(o.id)); }
   }
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3500); }
