@@ -72,7 +72,7 @@
   let known = null;
   function callStrip() {
     const calls = DB.calls || [], open = calls.filter(c => !c.done);
-    if (known) calls.filter(c => !known.has(c.id)).forEach(c => { Sound.play('waiter'); toast(`🔔 Table ${c.table} is calling a waiter${Sound.on ? '' : ' (sound is off)'}`); });
+    if (known) calls.filter(c => !known.has(c.id)).forEach(c => { Sound.play('waiter'); toast(`🔔 Table ${c.table} is calling a waiter${Sound.on || Sound.muted ? '' : ' (tap screen once for sound)'}`); });
     known = new Set(calls.map(c => c.id));
     // One row per table: its latest waiting call, and how many times it has called today.
     const tables = [...new Set(open.map(c => c.table))].map(t => ({ t, last: open.filter(c => c.table === t).at(-1), waiting: open.filter(c => c.table === t).length, total: calls.filter(c => c.table === t).length }))

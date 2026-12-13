@@ -74,12 +74,17 @@ function saveMgr(m) { try { localStorage.setItem(MGR_KEY, JSON.stringify(m)); } 
   Object.entries(m.dishes || {}).forEach(([id, o]) => { const d = MENU.find(x => x.id === id); if (!d) return; if (o.off != null) d.off = o.off; (o.prices || []).forEach((p, i) => { if (d.sizes[i] && p > 0) d.sizes[i].p = p; }); });
 })();
 
-/* Alert tones, made in the browser (no sound files). Browsers only allow sound after the
-   first tap or key press on a page, so staff screens have a "Turn on sound" button. */
+/* Alert tones, made in the browser (no sound files). Sound is ON by default; staff can mute it.
+   Browsers may hold sound back until the first tap or key press on a page: the first one anywhere
+   unlocks it. (On a kitchen TV, Chrome started with --autoplay-policy=no-user-gesture-required
+   needs no tap at all.) */
 const Sound = {
   ctx: null,
-  get on() { return !!this.ctx && this.ctx.state === 'running'; },
+  muted: (() => { try { return localStorage.getItem('up-mute') === '1'; } catch { return false; } })(),
+  get ready() { return !!this.ctx && this.ctx.state === 'running'; },
+  get on() { return !this.muted && this.ready; },
   enable() { try { this.ctx ||= new (window.AudioContext || window.webkitAudioContext)(); return this.ctx.resume(); } catch { } },
+  setMuted(m) { this.muted = m; try { localStorage.setItem('up-mute', m ? '1' : '0'); } catch { } },
   play(kind) {
     if (!this.on) return false;
     const seq = { waiter: [[880, 0], [880, .28], [880, .56]], update: [[700, 0]], order: [[660, 0], [990, .2]] }[kind] || [[660, 0]];
@@ -93,11 +98,20 @@ const Sound = {
     return true;
   },
 };
+Sound.enable(); // try straight away; works where the browser allows it
 function soundButton(el) {
-  const label = () => { el.textContent = Sound.on ? '🔔 Sound on' : '🔇 Turn on sound'; el.setAttribute('aria-pressed', Sound.on); };
-  const on = async () => { await Sound.enable(); label(); };
-  el.addEventListener('click', async () => { await on(); Sound.play('order'); });
-  addEventListener('pointerdown', on); addEventListener('keydown', on);
+  const label = () => {
+    el.textContent = Sound.muted ? '🔇 Sound off' : Sound.ready ? '🔔 Sound on' : '🔔 Sound on · tap screen once';
+    el.setAttribute('aria-pressed', !Sound.muted); el.classList.toggle('needs-tap', !Sound.muted && !Sound.ready);
+  };
+  const unlock = async () => { await Sound.enable(); label(); };
+  el.addEventListener('click', async e => {
+    e.stopPropagation(); const wasReady = Sound.ready; await Sound.enable();
+    if (!wasReady && !Sound.muted) { Sound.play('order'); label(); return; } // first tap just unlocks sound
+    Sound.setMuted(!Sound.muted); if (!Sound.muted) Sound.play('order'); label();
+  });
+  addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
+  if (Sound.ctx) Sound.ctx.onstatechange = label;
   label();
 }
 const clock = t => new Date(t).toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit', second: '2-digit' });

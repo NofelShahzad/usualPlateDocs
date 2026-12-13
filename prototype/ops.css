@@ -112,7 +112,8 @@ select.input{appearance:auto}
   .kds-hint{font-size:.85em}
 }
 .tk-h .upd{font-size:12px;font-weight:800;padding:3px 7px;border-radius:6px;background:#EDB63E;color:#1A1406;animation:pulse 1.4s ease-in-out 3}
-#sound[aria-pressed="false"]{background:var(--accent);color:var(--on-accent)}
+#sound.needs-tap{background:var(--accent);color:var(--on-accent)}
+#sound[aria-pressed="false"]{opacity:.75}
 .calls{padding-bottom:0}
 .calls:empty{display:none}
 .callrow{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;border-radius:16px;background:var(--warn-bg);color:var(--warn-text);border:2px solid var(--accent);animation:fade .25s ease}

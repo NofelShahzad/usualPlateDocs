@@ -31,7 +31,7 @@
     }).join('');
     const fresh = DB.orders.filter(o => !seen.has(o.id));
     DB.orders.forEach(o => { if (o.updatedAt && seen.has(o.id) && o.updatedAt > (upd[o.id] || startT)) { toast(`Table ${o.table} changed their order`); Sound.play('update'); } if (o.updatedAt) upd[o.id] = o.updatedAt; });
-    if (fresh.length) { Sound.play('order'); toast(`New order: table ${fresh.map(o => o.table).join(', ')}${Sound.on ? '' : ' (sound is off)'}`); fresh.forEach(o => seen.add(o.id)); }
+    if (fresh.length) { Sound.play('order'); toast(`New order: table ${fresh.map(o => o.table).join(', ')}${Sound.on || Sound.muted ? '' : ' (tap screen once for sound)'}`); fresh.forEach(o => seen.add(o.id)); }
   }
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3500); }
 
