@@ -59,6 +59,12 @@ class Handler(SimpleHTTPRequestHandler):
             state["db"] = db
             return self._json(200, {"v": state["v"]})
 
+    def end_headers(self):
+        # Make phones and TVs check for a newer page or script on every load.
+        if "Cache-Control" not in "".join(h.decode("latin-1") for h in getattr(self, "_headers_buffer", [])):
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def log_message(self, fmt, *args):
         if "/api/db" not in (args[0] if args else ""):
             super().log_message(fmt, *args)

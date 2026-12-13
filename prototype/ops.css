@@ -112,3 +112,13 @@ select.input{appearance:auto}
   .kds-hint{font-size:.85em}
 }
 .tk-h .upd{font-size:12px;font-weight:800;padding:3px 7px;border-radius:6px;background:#EDB63E;color:#1A1406;animation:pulse 1.4s ease-in-out 3}
+#sound[aria-pressed="false"]{background:var(--accent);color:var(--on-accent)}
+.calls{padding-bottom:0}
+.calls:empty{display:none}
+.callrow{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;border-radius:16px;background:var(--warn-bg);color:var(--warn-text);border:2px solid var(--accent);animation:fade .25s ease}
+.callrow .grow{flex:1;min-width:0}
+.callrow b{display:block;font-size:17px;overflow-wrap:anywhere}
+.callrow small{font-size:13px}
+.bellbig{font-size:26px;flex-shrink:0;animation:pulse 1.4s ease-in-out 4}
+.callrow .btn{flex-shrink:0}
+@media (max-width:460px){.callrow{flex-wrap:wrap}.callrow .btn{width:100%}}

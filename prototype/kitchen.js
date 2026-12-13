@@ -30,8 +30,8 @@
       return `<section class="col" aria-label="${t}"><h2>${t} <b>${list.length}</b></h2><div class="list">${list.map(o => ticket(o, order.indexOf(o) + 1 || '·')).join('') || '<div class="empty">Nothing here</div>'}</div></section>`;
     }).join('');
     const fresh = DB.orders.filter(o => !seen.has(o.id));
-    DB.orders.forEach(o => { if (o.updatedAt && seen.has(o.id) && o.updatedAt > (upd[o.id] || startT)) toast(`Table ${o.table} changed their order`); if (o.updatedAt) upd[o.id] = o.updatedAt; });
-    if (fresh.length) { toast(`New order: table ${fresh.map(o => o.table).join(', ')}`); fresh.forEach(o => seen.add(o.id)); }
+    DB.orders.forEach(o => { if (o.updatedAt && seen.has(o.id) && o.updatedAt > (upd[o.id] || startT)) { toast(`Table ${o.table} changed their order`); Sound.play('update'); } if (o.updatedAt) upd[o.id] = o.updatedAt; });
+    if (fresh.length) { Sound.play('order'); toast(`New order: table ${fresh.map(o => o.table).join(', ')}${Sound.on ? '' : ' (sound is off)'}`); fresh.forEach(o => seen.add(o.id)); }
   }
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3500); }
 
@@ -49,7 +49,7 @@
     if (b.dataset.act === 'full') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => toast('Full screen is not allowed here')); }
     if (b.dataset.act === 'reset') { resetDB(); seen = new Set(DB.orders.map(o => o.id)); toast('Demo orders reset'); }
   });
-  onDB(render);
+  onDB(render); soundButton(document.getElementById('sound'));
   const tick = () => {
     document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit' });
     document.querySelectorAll('.age').forEach(a => a.textContent = age(+a.dataset.at));

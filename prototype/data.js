@@ -73,3 +73,31 @@ function saveMgr(m) { try { localStorage.setItem(MGR_KEY, JSON.stringify(m)); } 
   if (m.tax) Object.assign(TAX, m.tax);
   Object.entries(m.dishes || {}).forEach(([id, o]) => { const d = MENU.find(x => x.id === id); if (!d) return; if (o.off != null) d.off = o.off; (o.prices || []).forEach((p, i) => { if (d.sizes[i] && p > 0) d.sizes[i].p = p; }); });
 })();
+
+/* Alert tones, made in the browser (no sound files). Browsers only allow sound after the
+   first tap or key press on a page, so staff screens have a "Turn on sound" button. */
+const Sound = {
+  ctx: null,
+  get on() { return !!this.ctx && this.ctx.state === 'running'; },
+  enable() { try { this.ctx ||= new (window.AudioContext || window.webkitAudioContext)(); return this.ctx.resume(); } catch { } },
+  play(kind) {
+    if (!this.on) return false;
+    const seq = { waiter: [[880, 0], [880, .28], [880, .56]], update: [[700, 0]], order: [[660, 0], [990, .2]] }[kind] || [[660, 0]];
+    const t0 = this.ctx.currentTime;
+    seq.forEach(([f, d]) => {
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.5, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.24);
+      o.connect(g).connect(this.ctx.destination); o.start(t0 + d); o.stop(t0 + d + 0.26);
+    });
+    return true;
+  },
+};
+function soundButton(el) {
+  const label = () => { el.textContent = Sound.on ? '🔔 Sound on' : '🔇 Turn on sound'; el.setAttribute('aria-pressed', Sound.on); };
+  const on = async () => { await Sound.enable(); label(); };
+  el.addEventListener('click', async () => { await on(); Sound.play('order'); });
+  addEventListener('pointerdown', on); addEventListener('keydown', on);
+  label();
+}
+const clock = t => new Date(t).toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit', second: '2-digit' });

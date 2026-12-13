@@ -142,7 +142,7 @@ function status() {
   return `<div class="pad stack fade">
     <div class="eyebrow">Order sent</div><h2 style="font-size:26px">${S.step >= 3 ? 'Your food is on its way' : 'The kitchen has your order'}</h2>
     <div class="card"><ol class="track">${STEPS.map((s, i) => `<li class="${i < S.step ? 'done' : i === S.step ? 'now' : ''}"><i>${i < S.step ? '✓' : i + 1}</i><span>${s}${i === 1 && allergy ? '<br><small class="muted">Staff confirmed the allergy note</small>' : ''}</span></li>`).join('')}</ol></div>
-    <div class="row"><button class="btn btn-ghost" style="flex:1" data-act="waiter">${S.waiter ? '✓ Waiter coming' : '🔔 Call waiter'}</button>
+    <div class="row"><button class="btn btn-ghost" style="flex:1" data-act="waiter">${S.waiter ? `🔔 Call again <small>(${S.waiter})</small>` : '🔔 Call waiter'}</button>
       <button class="btn btn-ghost" style="flex:1" data-act="tomenu">+ Order more</button></div>
     ${editable() ? `<button class="btn btn-ghost btn-block" data-act="editorder">✎ Change order <small>· kitchen hasn't started yet</small></button>` : ''}
     <h3 style="margin-top:20px">What the kitchen sees</h3>
@@ -331,7 +331,7 @@ document.addEventListener('click', e => {
       S.editOrder = ex.id; S.editBackup = S.sent.filter(c => c.oid === ex.id);
       S.cart = S.editBackup.map(c => ({ ...c, leave: [...c.leave] })); S.sent = S.sent.filter(c => c.oid !== ex.id); go('cart');
     },
-    waiter: () => { S.waiter = true; flagTable(5, 'waiter'); render(); toast('A waiter is coming to table 5'); },
+    waiter: () => { S.waiter = (S.waiter || 0) + 1; callWaiter(5); render(); toast(S.waiter > 1 ? `Called again (${S.waiter} times). A waiter is coming to table 5.` : 'A waiter is coming to table 5'); },
     tobill: () => go('bill'),
     split: () => { S.split = v; render(); }, pay: () => { S.pay = v; render(); },
     paid: () => { flagTable(5, 'bill'); go('done'); },

@@ -26,7 +26,9 @@ function seedDB() {
   // Bills already paid earlier today, for the closing report.
   const paid = [[3240, 'cash'], [5120, 'card'], [1890, 'cash'], [7460, 'card'], [2650, 'card'], [980, 'cash'], [4310, 'card'], [6200, 'cash'], [3575, 'card'], [1490, 'cash'], [8840, 'card'], [2299, 'cash']]
     .map(([food, method], i) => ({ id: 1 + i, food, method, tax: r2(food * TAX[method]), at: now - (11 - i) * 22 * MIN }));
-  return { orders, paid, nextId: 200 };
+  // Earlier waiter calls today, for the manager's call log.
+  const calls = [[2, 52], [9, 41], [9, 33], [3, 20], [6, 4]].map(([table, m], i) => ({ id: i + 1, table, at: now - m * MIN, done: m > 10 }));
+  return { orders, paid, calls, nextId: 200 };
 }
 /* With server.py running, every device shares one copy of the orders (phone -> kitchen TV -> POS).
    Without it (plain file or claude.ai link), orders stay in this browser's localStorage. */
@@ -73,6 +75,14 @@ function pushOrder(table, src, items) {
   return mutate(db => { const o = { id: db.nextId++, table, src, at: Date.now(), status: 'new', items }; db.orders.push(o); return o; });
 }
 function updateOrder(id, fn) { return mutate(db => { const o = db.orders.find(x => x.id === id); if (o) fn(o); return o; }); }
+function callWaiter(table) {
+  return mutate(db => {
+    db.calls ||= [];
+    db.calls.push({ id: (db.calls.at(-1)?.id || 0) + 1, table, at: Date.now(), done: false });
+    const o = db.orders.filter(x => x.table === table && !['paid', 'cancelled'].includes(x.status)).pop(); if (o) o.waiter = true;
+    return db.calls.filter(c => c.table === table).length;
+  });
+}
 function flagTable(table, flag) { mutate(db => { const o = db.orders.filter(x => x.table === table && !['paid', 'cancelled'].includes(x.status)).pop(); if (o) o[flag] = true; }); }
 
 /* Bill for one order. Shared items are divided equally between the named guests. */
