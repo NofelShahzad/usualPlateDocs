@@ -27,11 +27,12 @@ python -m http.server 8765 --directory prototype
 
 Then open http://localhost:8765 on a phone on the same Wi-Fi, or in a browser at phone width.
 
+- **Staff screens:** `kitchen.html` (kitchen display), `pos.html` (floor map, orders, bill split, payment, closing report) and `manager.html` (today's sales, customer preferences, menu with prices and sold-out switch, table QR codes, staff, tax rates). An order sent from the customer screen shows up live on the kitchen and POS screens open in the same browser.
 - **Themes:** the palette button at the top switches between Desi Classic, Modern Cafe and Night Grill.
 - **Demo shortcuts:** `?demo=menu`, `?demo=cart`, `?demo=status` or `?demo=bill` load a table of three (Ali, Sara with a nut allergy, Hamza vegetarian). Add `&theme=night`, `&pay=card` or `&split=equal`.
 - **Tested** at 320, 375 and 430 px wide: no sideways scrolling, and every button is at least 44 px tall.
 
-"Koyla Ghar" is a made-up demo restaurant. The dish photos and prices come from a real restaurant's printed menu, so get that restaurant's permission before showing the prototype outside the team.
+"Khyber Koyla Karahi" is the restaurant this demo is prepared for; the dish photos and prices come from its printed menu.
 
 ## Contact
 

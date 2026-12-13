@@ -1,0 +1,49 @@
+/* Kitchen display. Reads the shared order store; tap a dish to tick it off, tap the button to move the ticket on. */
+{
+  const COLS = [['new', 'New'], ['cooking', 'Cooking'], ['ready', 'Ready to serve']];
+  const NEXT = { new: ['cooking', 'Start cooking', 'btn-accent'], cooking: ['ready', 'Mark ready', 'btn-go'], ready: ['served', 'Served', 'btn-ghost'] };
+  let seen = new Set(DB.orders.map(o => o.id));
+
+  const age = t => { const s = Math.max(0, Math.floor((Date.now() - t) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  function ticket(o) {
+    const mins = (Date.now() - o.at) / MIN;
+    const cls = o.status === 'ready' ? '' : mins >= 15 ? ' late' : mins >= 10 ? ' warn' : '';
+    const al = [...new Set(o.items.flatMap(i => i.allergy.map(a => `${a.toUpperCase()} (${i.who})`)))];
+    const [to, label, bcls] = NEXT[o.status];
+    return `<article class="tk${cls}" aria-label="Table ${o.table}">
+      <div class="tk-h"><span class="tn">T${o.table}</span><span class="src">${o.src}</span><span class="age" data-at="${o.at}">${age(o.at)}</span></div>
+      ${al.length ? `<div class="tk-al">⚠ ALLERGY: ${esc(al.join(', '))}</div>` : ''}
+      <ul>${o.items.map((i, n) => {
+        const d = dish(i.dish), m = itemMods(i, d);
+        return `<li class="${i.done ? 'done' : ''}"><button data-act="tick" data-id="${o.id}" data-n="${n}" aria-pressed="${!!i.done}">
+          <span class="q">${i.qty}×</span><span class="d"><b>${esc(d.name)}</b>${m.length ? `<small class="mod">${esc(m.join(' · '))}</small>` : ''}${i.allergy.length ? `<small class="al">${esc(i.allergy.join(', '))} allergy</small>` : ''}</span>
+          <span class="who" title="${esc(i.who)}">${esc(i.who)}</span></button></li>`;
+      }).join('')}</ul>
+      <div class="tk-f"><button class="btn ${bcls}" data-act="move" data-id="${o.id}" data-to="${to}">${label}</button></div></article>`;
+  }
+  function render() {
+    const live = DB.orders.filter(o => NEXT[o.status]).sort((a, b) => a.at - b.at);
+    document.getElementById('board').innerHTML = COLS.map(([k, t]) => {
+      const list = live.filter(o => o.status === k);
+      return `<section class="col" aria-label="${t}"><h2>${t} <b>${list.length}</b></h2><div class="list">${list.map(ticket).join('') || '<div class="empty">Nothing here</div>'}</div></section>`;
+    }).join('');
+    const fresh = DB.orders.filter(o => !seen.has(o.id));
+    if (fresh.length) { toast(`New order: table ${fresh.map(o => o.table).join(', ')}`); fresh.forEach(o => seen.add(o.id)); }
+  }
+  function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3500); }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const id = +b.dataset.id;
+    if (b.dataset.act === 'tick') updateOrder(id, o => { const i = o.items[+b.dataset.n]; i.done = !i.done; });
+    if (b.dataset.act === 'move') { const o = updateOrder(id, o => { o.status = b.dataset.to; }); toast(`Table ${o.table}: ${b.textContent.trim().toLowerCase()}`); }
+    if (b.dataset.act === 'reset') { resetDB(); seen = new Set(DB.orders.map(o => o.id)); toast('Demo orders reset'); }
+  });
+  onDB(render);
+  const tick = () => {
+    document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit' });
+    document.querySelectorAll('.age').forEach(a => a.textContent = age(+a.dataset.at));
+  };
+  setInterval(tick, 1000); setInterval(render, 30000);
+  render(); tick();
+}

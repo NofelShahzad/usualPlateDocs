@@ -1,56 +1,3 @@
-/* UsualPlate customer demo. Static prototype: no server, all state in memory. */
-const TAX = { cash: 0.16, card: 0.08 }; // Punjab demo rates, see business document
-const IMG = n => `assets/dishes/${n}.jpg`;
-const hf = (h, f) => [{ l: 'Half', p: h }, { l: 'Full', p: f }];
-const one = p => [{ l: 'Regular', p }];
-const KARAHI = ['onion', 'garlic', 'coriander', 'green chilli'];
-
-const MENU = [
-  { id: 'ck', cat: 'Karahi', name: 'Chicken Koyla Karahi', img: 'chicken-karahi', desc: 'Coal-fired chicken in tomato, ginger and green chilli.', sizes: hf(1299, 2499), spice: true, contains: KARAHI, tags: ['High protein'] },
-  { id: 'sk', cat: 'Karahi', name: 'Mutton Shinwari Koyla Karahi', img: 'shinwari-karahi', desc: 'Peshawari style, salt, black pepper and mutton fat.', sizes: hf(2499, 4699), spice: true, contains: ['onion', 'green chilli'], tags: ['High protein', 'Low carb'] },
-  { id: 'nk', cat: 'Karahi', name: 'Mutton Namkeen Koyla Karahi', img: 'namkeen-karahi', desc: 'Light, salty karahi with potatoes and whole chillies.', sizes: hf(2499, 4699), spice: true, contains: ['green chilli'], tags: ['High protein'] },
-  { id: 'spk', cat: 'Karahi', name: 'Special Mutton Koyla Karahi', img: 'special-karahi', desc: 'House masala, ginger juliennes, slow coal heat.', sizes: hf(2499, 4699), spice: true, contains: KARAHI, allergens: ['dairy'], tags: ['High protein'] },
-  { id: 'qk', cat: 'Karahi', name: 'Mutton Qeema Koyla Karahi', img: 'qeema-karahi', desc: 'Hand-chopped mutton mince with green chilli.', sizes: hf(2499, 4699), spice: true, contains: KARAHI, tags: ['High protein', 'Low carb'] },
-
-  { id: 'cp', cat: 'House specials', name: 'Chappli Kabab', img: 'chappli-kabab', desc: 'Flat Peshawari kabab with pomegranate seeds.', sizes: [{ l: 'Beef', p: 699 }, { l: 'Mutton', p: 899 }], spice: true, contains: ['onion', 'coriander', 'green chilli'], allergens: ['egg'], tags: ['High protein'] },
-  { id: 'rs', cat: 'House specials', name: 'Mutton Rosh', img: 'mutton-rosh', desc: 'Boiled mutton and broth, Balochi style. Very mild.', sizes: one(1799), contains: ['onion'], tags: ['High protein', 'Low carb'] },
-  { id: 'pl', cat: 'House specials', name: 'Afghani Mutton Pulao', img: 'mutton-pulao', desc: 'Kabuli rice with carrots, raisins and soft mutton.', sizes: hf(1299, 2499), contains: ['onion'], allergens: ['nuts'] },
-  { id: 'rb', cat: 'House specials', name: 'Shahi Mutton Ribs with Kabuli Pulao', img: 'mutton-ribs', desc: 'Slow-roasted ribs on a bed of pulao.', sizes: hf(2999, 5499), contains: ['onion', 'garlic'], allergens: ['nuts'], tags: ['High protein'] },
-  { id: 'st', cat: 'House specials', name: 'Mutton Shahi Tukra', img: 'shahi-tukra', desc: 'Charred mutton pieces with lemon and green chilli.', sizes: hf(2599, 4799), spice: true, contains: ['garlic', 'green chilli'], tags: ['High protein', 'Low carb'] },
-  { id: 'sc', cat: 'House specials', name: 'Dumba Shahi Champ', img: 'shahi-champ', desc: 'Khanpuri lamb chops, marinated overnight.', sizes: hf(2599, 4799), spice: true, contains: ['garlic'], allergens: ['dairy'], tags: ['High protein', 'Low carb'] },
-  { id: 'sb', cat: 'House specials', name: 'Mutton Dumpukht Salam Bakra', img: 'salam-bakra', desc: 'Whole leg on pulao for the table. Price per kg.', sizes: one(4699), contains: ['onion', 'garlic'], allergens: ['nuts'], tags: ['High protein'] },
-  { id: 'sr', cat: 'House specials', name: 'Mutton Shahi Raan', img: 'shahi-raan', desc: 'Roasted leg with rice, raita and chutneys. Per kg.', sizes: one(4699), contains: ['onion', 'garlic'], allergens: ['dairy', 'nuts'], tags: ['High protein'] },
-
-  { id: 'bp', cat: 'BBQ', name: 'BBQ Platter', img: 'bbq-platter', desc: 'Malai boti, tikka, reshmi kabab and chicken piece.', sizes: [{ l: 'Mix for 2', p: 2999 }, { l: 'Mix for 4', p: 5499 }], spice: true, contains: ['garlic', 'coriander'], allergens: ['dairy'], tags: ['High protein', 'Low carb'] },
-  { id: 'mb', cat: 'BBQ', name: 'Malai Boti (10 pcs)', desc: 'Creamy, mild chicken boti off the coals.', sizes: one(1499), contains: ['garlic'], allergens: ['dairy'], tags: ['High protein', 'Low carb'] },
-  { id: 'rk', cat: 'BBQ', name: 'Reshmi Kabab (4 pcs)', desc: 'Silky minced chicken seekh.', sizes: one(1299), spice: true, contains: ['onion', 'coriander'], allergens: ['dairy', 'egg'], tags: ['High protein'] },
-  { id: 'tb', cat: 'BBQ', name: 'Tikka Boti', desc: 'Classic red tikka, smoky and spicy.', sizes: one(1099), spice: true, contains: ['garlic'], allergens: ['dairy'], tags: ['High protein', 'Low carb'] },
-  { id: 'cpc', cat: 'BBQ', name: 'Chicken Piece', desc: 'Quarter chicken, tandoori masala.', sizes: one(599), spice: true, contains: ['garlic'], allergens: ['dairy'], tags: ['High protein', 'Low carb'] },
-
-  { id: 'dm', cat: 'Daal & sabzi', name: 'Daal Mash', desc: 'White lentils with butter tarka.', sizes: one(499), veg: true, spice: true, contains: ['onion', 'garlic', 'coriander'], allergens: ['dairy'], tags: ['Vegetarian'] },
-  { id: 'sz', cat: 'Daal & sabzi', name: 'Mix Sabzi', desc: 'Seasonal vegetables, home style.', sizes: one(399), veg: true, spice: true, contains: ['onion', 'garlic', 'coriander'], tags: ['Vegetarian', 'Vegan', 'Low carb'] },
-
-  { id: 'gn', cat: 'Tandoor', name: 'Garlic Naan', desc: 'Fresh from the tandoor.', sizes: one(149), veg: true, contains: ['garlic', 'coriander'], allergens: ['gluten', 'dairy'], tags: ['Vegetarian'], share: true },
-  { id: 'cn', cat: 'Tandoor', name: 'Cheese Naan', desc: 'Stuffed with melted cheese.', sizes: one(599), veg: true, allergens: ['gluten', 'dairy'], tags: ['Vegetarian'], share: true },
-  { id: 'rt', cat: 'Tandoor', name: 'Tandoori Roti', desc: 'Whole wheat.', sizes: one(50), veg: true, allergens: ['gluten'], tags: ['Vegetarian', 'Vegan'], share: true },
-
-  { id: 'ra', cat: 'Sides', name: 'Raita', desc: 'Yogurt with cucumber and mint.', sizes: one(159), veg: true, allergens: ['dairy'], tags: ['Vegetarian'], share: true },
-  { id: 'sl', cat: 'Sides', name: 'Fresh Salad', desc: 'Cucumber, tomato, onion, lemon.', sizes: one(200), veg: true, contains: ['onion'], tags: ['Vegetarian', 'Vegan', 'Low carb'], share: true },
-
-  { id: 'mm', cat: 'Drinks', name: 'Mint Margarita', desc: 'Lemon, mint, crushed ice.', sizes: one(299), veg: true, tags: ['Vegetarian', 'Vegan'] },
-  { id: 'fl', cat: 'Drinks', name: 'Fresh Lime', desc: 'Sweet or salty.', sizes: [{ l: 'Sweet', p: 249 }, { l: 'Salty', p: 249 }], veg: true, tags: ['Vegetarian', 'Vegan'] },
-  { id: 'dp', cat: 'Drinks', name: 'Doodh Patti', desc: 'Strong milk tea.', sizes: one(199), veg: true, allergens: ['dairy'], tags: ['Vegetarian'] },
-  { id: 'qh', cat: 'Drinks', name: 'Qehwa', desc: 'Green tea with cardamom.', sizes: one(99), veg: true, tags: ['Vegetarian', 'Vegan', 'Sugar-free'] },
-
-  { id: 'mt', cat: 'Meetha', name: 'Mutanjan', desc: 'Sweet coloured rice with nuts and khoya.', sizes: one(299), veg: true, allergens: ['nuts', 'dairy'], tags: ['Vegetarian'] },
-];
-const CATS = [...new Set(MENU.map(d => d.cat))];
-const OPT = {
-  diet: ['Vegetarian', 'Vegan', 'High protein', 'Low carb', 'Sugar-free'],
-  allergy: ['Nuts', 'Dairy', 'Gluten', 'Egg', 'Seafood'],
-  spice: ['Mild', 'Medium', 'Hot'],
-  avoid: ['Onion', 'Garlic', 'Coriander', 'Green chilli'],
-};
 
 const S = {
   screen: 'welcome', people: [], active: null, cart: [], sent: [], cat: CATS[0],
@@ -59,20 +6,8 @@ const S = {
 let uid = 1, timer = null;
 
 /* ---------- helpers ---------- */
-const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const rs = (n, dec) => 'Rs ' + n.toLocaleString('en-US', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: 2 });
-const r2 = n => Math.round(n * 100) / 100;
-const initials = name => {
-  const w = [...new Intl.Segmenter().segment(name.trim())].map(s => s.segment).join('').split(/\s+/).filter(Boolean);
-  if (!w.length) return '?';
-  const f = [...w[0]][0], l = w.length > 1 ? [...w[w.length - 1]][0] : '';
-  return (f + l).toUpperCase();
-};
 const person = id => S.people.find(p => p.id === id);
-const dish = id => MENU.find(d => d.id === id);
 const newPerson = name => ({ id: uid++, name, prefs: { diet: [], allergy: [], spice: 'Medium', avoid: [] } });
-const lc = a => (a || []).map(x => x.toLowerCase());
 
 function issues(d, p) {
   if (!p) return { warn: [], leave: [] };
@@ -116,6 +51,7 @@ function welcome() {
       <li><i>3</i><span><b>Split the bill</b> equally, or everyone pays for their own order.</span></li>
     </ol>
     <p class="small muted">No app, no sign-up. Powered by UsualPlate.</p>
+    <p class="small muted">Staff screens for this demo: <a href="kitchen.html">Kitchen</a> · <a href="pos.html">POS</a> · <a href="manager.html">Manager</a></p>
   </div>`;
 }
 
@@ -156,10 +92,10 @@ function menu() {
     ${CATS.map(c => `<section id="cat-${c.replace(/\W/g, '')}"><h2 class="section-title">${c}</h2><div class="dishes">
       ${MENU.filter(d => d.cat === c).map(d => {
         const i = iss(d), n = inCart(d.id);
-        return `<button class="dish${i.warn.length ? ' dim' : ''}" data-act="dish" data-id="${d.id}">
+        return `<button class="dish${i.warn.length || d.off ? ' dim' : ''}" data-act="dish" data-id="${d.id}">
           <div><h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><div class="meta"><span class="price">${d.sizes.length > 1 ? 'from ' : ''}${rs(fromPrice(d))}</span>
           ${i.warn.map(w => `<span class="tag warn">⚠ ${w}</span>`).join('')}${!i.warn.length && i.leave.length ? `<span class="tag">No ${i.leave.join(', ')}</span>` : ''}
-          ${d.veg ? '<span class="tag ok">Veg</span>' : ''}</div></div>
+          ${d.veg ? '<span class="tag ok">Veg</span>' : ''}${d.off ? '<span class="tag warn">Sold out today</span>' : ''}</div></div>
           <div class="pic">${pic(d)}<span class="add-dot" aria-hidden="true">+</span>${n ? `<span class="count-dot">${n}</span>` : ''}</div>
         </button>`;
       }).join('')}</div></section>`).join('')}
@@ -188,7 +124,7 @@ function cart() {
     ${groups(S.cart).map(g => `<div class="card"><div class="who"><span class="av">${g.p.id === 'all' ? '★' : esc(initials(g.p.name))}</span><h3>${esc(g.p.name)}</h3></div>
       ${g.items.map(c => lineHTML(c, true)).join('')}</div>`).join('')}
     <button class="btn btn-ghost btn-block" data-act="tomenu">+ Add more dishes</button>
-    <p class="small muted">Prices before tax. Tax depends on how you pay: cash 16%, card or wallet 8%.</p></div>`;
+    <p class="small muted">Prices before tax. Tax depends on how you pay: cash ${Math.round(TAX.cash * 100)}%, card or wallet ${Math.round(TAX.card * 100)}%.</p></div>`;
 }
 
 const STEPS = ['Order received', 'Accepted by staff', 'Cooking in the kitchen', 'On its way to your table'];
@@ -202,7 +138,7 @@ function status() {
       <button class="btn btn-ghost" style="flex:1" data-act="tomenu">+ Order more</button></div>
     <h3 style="margin-top:20px">What the kitchen sees</h3>
     <p class="small muted" style="margin:0">Every dish carries the name and preferences of the person it is for.</p>
-    <div class="ticket">KOYLA GHAR · KITCHEN · T5<hr>${all.map(c => {
+    <div class="ticket">KHYBER KOYLA KARAHI · KITCHEN · T5<hr>${all.map(c => {
       const d = dish(c.dish), p = person(c.for), i = { allergy: p && p.prefs.allergy.length };
       const m = [d.sizes.length > 1 ? c.size : '', d.spice ? c.spice : '', ...c.leave.map(l => 'NO ' + l.toUpperCase())].filter(Boolean);
       return `<div>${c.qty}x ${esc(d.name.toUpperCase())}${m.length ? ' · ' + esc(m.join(' · ')) : ''}<br>&nbsp;&nbsp;→ ${esc(p ? p.name : 'SHARED')}${i.allergy ? ` <span class="al">${esc(p.prefs.allergy.join('/').toUpperCase())} ALLERGY</span>` : ''}</div>`;
@@ -236,8 +172,8 @@ function bill() {
       <button aria-pressed="${S.split === 'own'}" data-act="split" data-v="own">Own order<small>pay for what you ate</small></button>
       <button aria-pressed="${S.split === 'equal'}" data-act="split" data-v="equal">Equal split<small>total ÷ ${S.people.length}</small></button></div>
     <div class="seg" role="group" aria-label="Payment">
-      <button aria-pressed="${S.pay === 'cash'}" data-act="pay" data-v="cash">Cash<small>16% tax</small></button>
-      <button aria-pressed="${S.pay === 'card'}" data-act="pay" data-v="card">Card / wallet<small>8% tax · saves ${rs(r2(b.foodTotal * 0.08))}</small></button></div>
+      <button aria-pressed="${S.pay === 'cash'}" data-act="pay" data-v="cash">Cash<small>${Math.round(TAX.cash * 100)}% tax</small></button>
+      <button aria-pressed="${S.pay === 'card'}" data-act="pay" data-v="card">Card / wallet<small>${Math.round(TAX.card * 100)}% tax · saves ${rs(r2(b.foodTotal * (TAX.cash - TAX.card)))}</small></button></div>
     ${b.rows.map(r => `<div class="card"><div class="who"><span class="av">${esc(initials(r.p.name))}</span><h3>${esc(r.p.name)}</h3></div>
       ${S.split === 'own' ? `${r.items.map(c => lineHTML(c)).join('') || '<p class="small muted">No dishes of their own.</p>'}
         ${b.sharedSub ? `<div class="sum"><span>Share of shared dishes</span><span class="price">${rs(r2(r.shareEach), 1)}</span></div>` : ''}
@@ -348,7 +284,7 @@ document.addEventListener('click', e => {
       const p = newPerson(name); S.people.push(p); S.editing = p.id; closeSheet(); go('prefs'); toast(`${name} added`);
     },
     cat: () => { S.cat = t.dataset.c; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-current', x.dataset.c === S.cat)); const el = document.getElementById('cat-' + S.cat.replace(/\W/g, '')); const top = el.getBoundingClientRect().top + scrollY - 120; scrollTo({ top, behavior: 'smooth' }); t.scrollIntoView({ inline: 'center', block: 'nearest' }); },
-    dish: () => dishSheet(t.dataset.id),
+    dish: () => dish(t.dataset.id).off ? toast('Sorry, this dish is sold out today') : dishSheet(t.dataset.id),
     for: () => { draft.for = v === 'all' ? 'all' : +v; const d = dish(draft.dish), p = person(draft.for); draft.leave = p ? issues(d, p).leave : []; if (p) draft.spice = p.prefs.spice; renderDish(); },
     size: () => { draft.size = v; renderDish(); },
     spice: () => { draft.spice = v; renderDish(); },
@@ -362,13 +298,14 @@ document.addEventListener('click', e => {
     tocart: () => go('cart'), tomenu: () => go('menu'),
     rm: () => { S.cart = S.cart.filter(c => c.u !== +t.dataset.u); render(); },
     send: () => {
+      pushOrder(5, 'QR', S.cart.map(c => { const p = person(c.for); return { dish: c.dish, who: p ? p.name : 'Shared', qty: c.qty, size: c.size, spice: dish(c.dish).spice ? c.spice : null, leave: [...c.leave], allergy: p ? [...p.prefs.allergy] : [], done: false, price: c.price }; }));
       S.sent.push(...S.cart); S.cart = []; S.step = 0; go('status'); toast('Order sent to the kitchen');
       startTimer();
     },
-    waiter: () => { S.waiter = true; render(); toast('A waiter is coming to table 5'); },
+    waiter: () => { S.waiter = true; flagTable(5, 'waiter'); render(); toast('A waiter is coming to table 5'); },
     tobill: () => go('bill'),
     split: () => { S.split = v; render(); }, pay: () => { S.pay = v; render(); },
-    paid: () => go('done'),
+    paid: () => { flagTable(5, 'bill'); go('done'); },
     remember: () => { toast('Preferences saved for next visit'); A.restart(); },
     restart: () => { Object.assign(S, { screen: 'welcome', people: [], active: null, cart: [], sent: [], step: 0, waiter: false, split: 'own', pay: 'cash' }); render(); scrollTo(0, 0); },
   };

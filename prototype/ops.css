@@ -1,0 +1,99 @@
+/* Staff screens: kitchen display and POS. Builds on style.css variables and components. */
+body.ops{background:var(--bg)}
+.ops-top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px;background:var(--primary);color:var(--on-primary)}
+.ops-top .logo{background:var(--on-primary);color:var(--primary)}
+.ops-top h1{font-size:20px}
+.ops-top .sp{flex:1}
+.ops-top small{opacity:.8}
+.ops-nav{display:flex;gap:4px;flex-wrap:wrap}
+.ops-nav a,.ops-nav button{min-height:40px;padding:8px 12px;border-radius:10px;color:inherit;text-decoration:none;font-weight:600;font-size:14px;display:inline-flex;align-items:center}
+.ops-nav a[aria-current="page"],.ops-nav button[aria-pressed="true"]{background:color-mix(in srgb,var(--on-primary) 18%,transparent)}
+.ops-nav a:hover,.ops-nav button:hover{background:color-mix(in srgb,var(--on-primary) 12%,transparent)}
+.clock{font:700 18px "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
+
+/* Kitchen display: always dark and high contrast, readable from a distance. */
+body.kds{--bg:#0F1211;--surface:#1A1F1D;--surface2:#252B28;--text:#F4F1EA;--muted:#A7ADA8;--line:#2E3532;--primary:#1A1F1D;--on-primary:#F4F1EA;--accent:#EDB63E;--on-accent:#1A1406}
+.kds .ops-top{border-bottom:1px solid var(--line)}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:14px;align-items:start}
+.col h2{font-size:16px;display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--muted);text-transform:none}
+.col h2 b{min-width:28px;height:28px;padding:0 8px;border-radius:14px;display:grid;place-items:center;background:var(--surface2);color:var(--text);font-size:14px}
+.col .list{display:grid;gap:12px}
+.tk{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tk-h{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface2)}
+.tk-h .tn{font:800 22px "Bricolage Grotesque",sans-serif}
+.tk-h .src{font-size:12px;font-weight:700;padding:3px 7px;border-radius:6px;background:var(--bg);color:var(--muted)}
+.tk-h .age{margin-left:auto;font:700 16px ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.tk.warn .tk-h{background:#4A3A12}.tk.warn .age{color:#FFD36B}
+.tk.late .tk-h{background:#5A1D14}.tk.late .age{color:#FF9C86}
+.tk-al{padding:8px 12px;background:#C23B22;color:#fff;font-weight:800;font-size:14px;letter-spacing:.02em}
+.tk ul{list-style:none;margin:0;padding:4px 0}
+.tk li button{display:flex;gap:10px;width:100%;text-align:left;padding:9px 12px;min-height:44px;align-items:flex-start}
+.tk li button:hover{background:var(--surface2)}
+.tk li .q{flex-shrink:0;min-width:30px;font:800 18px "Bricolage Grotesque",sans-serif}
+.tk li .d{min-width:0;flex:1}
+.tk li .d b{display:block;font-size:16px;overflow-wrap:anywhere}
+.tk li .d small{display:block;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.tk li .d .mod{color:#FFD36B;font-weight:600}
+.tk li .d .al{color:#FF9C86;font-weight:800}
+.tk li .who{flex-shrink:0;font-size:13px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--surface2);max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk li.done .d,.tk li.done .q{opacity:.4;text-decoration:line-through}
+.tk-f{padding:10px 12px;border-top:1px solid var(--line)}
+.tk-f .btn{width:100%}
+.btn-go{background:#2F6B4A;color:#fff}
+.kds .empty{padding:24px;border:1px dashed var(--line);border-radius:14px;text-align:center;color:var(--muted);font-size:14px}
+@media (max-width:860px){.board{grid-template-columns:minmax(0,1fr)}.col{scroll-margin-top:120px}}
+
+/* POS */
+.pos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:16px;padding:16px;align-items:start;max-width:1280px;margin:0 auto}
+.floor h2,.panel h2{font-size:20px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0 14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.tbl{position:relative;min-height:104px;padding:12px;border-radius:16px;border:2px solid var(--line);background:var(--surface);text-align:left;display:flex;flex-direction:column;gap:4px}
+.tbl b{font:800 22px "Bricolage Grotesque",sans-serif}
+.tbl small{font-size:13px;color:var(--muted)}
+.tbl .st{font-size:13px;font-weight:700;margin-top:auto}
+.tbl[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
+.tbl.s-new{border-color:var(--accent)}.tbl.s-new .st{color:var(--accent)}
+.tbl.s-cooking{border-color:#D99A1E}.tbl.s-cooking .st{color:#B37A0C}
+.tbl.s-ready{border-color:#2F6B4A;background:color-mix(in srgb,#2F6B4A 12%,var(--surface))}.tbl.s-ready .st{color:#2F6B4A}
+.tbl.s-served .st{color:var(--soft-text)}
+.tbl.s-draft{border-style:dashed;border-color:var(--primary)}
+[data-skin="night"] .tbl.s-cooking .st{color:#FFD36B}[data-skin="night"] .tbl.s-ready .st{color:#7FD3A2}
+.bell{position:absolute;top:8px;right:8px;font-size:12px;font-weight:800;padding:3px 7px;border-radius:999px;background:var(--accent);color:var(--on-accent)}
+.panel{position:sticky;top:76px;max-height:calc(100dvh - 92px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+.panel .flag{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--warn-bg);color:var(--warn-text);font-weight:700;font-size:14px;margin-top:10px}
+.panel .flag button{min-height:40px;padding:0 10px;font-weight:700;color:inherit;text-decoration:underline}
+.pill{font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--surface2);white-space:nowrap}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.actions .wide{grid-column:1/-1}
+.picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.pk{min-height:64px;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);text-align:left;display:flex;flex-direction:column;gap:2px}
+.pk b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.pk span{font-size:13px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.kpi small{display:block;color:var(--muted);font-size:13px}
+.kpi b{font:800 clamp(22px,4vw,30px) "Bricolage Grotesque",sans-serif;white-space:nowrap}
+.bars{display:grid;gap:10px}
+.barrow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.barrow .tr{height:14px;border-radius:7px;background:var(--surface2);overflow:hidden}
+.barrow .tr i{display:block;height:100%;border-radius:7px;background:var(--accent)}
+.barrow .tr i.cash{background:var(--primary)}
+.report{max-width:900px;margin:0 auto;padding:16px}
+@media (max-width:900px){.pos{grid-template-columns:minmax(0,1fr)}.panel{position:static;max-height:none}}
+
+/* Manager */
+.mgr-tabs{position:static;max-width:900px;margin:0 auto}
+.mrow{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px}
+.mrow.off .mimg,.mrow.off .mtxt b{opacity:.5}
+.mrow small{display:block;font-size:13px;margin-top:2px}
+.prices{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.prices label{display:flex;flex-direction:column;font-size:12px;font-weight:600;color:var(--muted);flex:0 1 120px}
+.prices .input{min-height:44px;padding:8px 10px}
+.qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.qr{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.qrbox{width:100%;max-width:150px;aspect-ratio:1;background:#fff;border-radius:8px;display:grid;place-items:center;color:#111}
+.qrbox svg{width:100%;height:100%}
+select.input{appearance:auto}
+@media (max-width:460px){.mrow{grid-template-columns:56px minmax(0,1fr)}.mrow>.chip{grid-column:1/-1}}

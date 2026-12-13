@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UsualPlate manager demo</title>
+<meta name="claude:search" content="Restaurant manager panel demo. Today's sales and live tables, what customers prefer (spice, allergies, diets), menu editing with prices and sold-out switches, table QR codes, staff accounts, tax rates and the subscription plan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ops.css">
+</head>
+<body class="ops">
+<header class="ops-top">
+  <span class="logo" aria-hidden="true">K</span>
+  <h1>Khyber Koyla Karahi <small>· Manager</small></h1>
+  <span class="sp"></span>
+  <nav class="ops-nav" aria-label="Demo screens">
+    <a href="index.html">Customer</a><a href="kitchen.html">Kitchen</a><a href="pos.html">POS</a><a href="manager.html" aria-current="page">Manager</a>
+  </nav>
+</header>
+<nav class="tabs mgr-tabs" id="tabs" aria-label="Manager sections"></nav>
+<main id="main" class="report"></main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="data.js"></script>
+<script src="store.js"></script>
+<script src="manager.js"></script>
+</body>
+</html>
