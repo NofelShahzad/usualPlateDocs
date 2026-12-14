@@ -7,7 +7,7 @@ const TABLE = Math.min(99, Math.max(1, parseInt(new URLSearchParams(location.sea
 /* ---------- Rewards: points kept on this phone and on the restaurant's member list ---------- */
 const R_KEY = 'up-rewards-v1';
 const R = (() => { try { return JSON.parse(localStorage.getItem(R_KEY)); } catch { return null; } })() || { phone: '', name: '', points: 0, visits: 0, history: [], codes: [] };
-const RULES = { perRs: 100, game: 10, review: 20, welcome: 50 };
+const RULES = { perRs: 100, review: 20, welcome: 50 }; // points for winning games: next phase
 const REWARDS = [[100, 'Free soft drink'], [250, 'Free kheer or gulab jamun'], [500, 'Rs 500 off your bill']];
 const tier = p => p >= 1000 ? 'Gold' : p >= 400 ? 'Silver' : 'Bronze';
 function saveR(redeemed) {
@@ -92,7 +92,7 @@ function games() {
   const out = games_().find(g => g.from === TABLE && g.status === 'invited' && Date.now() - g.at < INVITE_MS);
   const opt = (act, ic, t, sub) => `<button class="hub-card wide" data-act="${act}"><span class="ic" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${sub}</small></span></button>`;
   return `<div class="pad stack fade"><div class="eyebrow">Games</div><h2 style="font-size:26px">Tic Tac Toe</h2>
-    <p class="muted small" style="margin:0">Get three in a row. Win and get ${RULES.game} reward points, once each visit${S.won?.ttt ? ' (✓ won today)' : ''}.</p>
+    <p class="muted small" style="margin:0">Get three in a row.</p>
     ${inviteCards()}
     ${out ? `<div class="note">Waiting for table ${out.to} to accept your invite… <button class="link" data-act="resume">Open</button></div>` : ''}
     ${opt('vscpu', '🤖', 'Play the computer', 'Quick game while the food cooks.')}
@@ -129,11 +129,7 @@ function ttt() {
     ${w ? `<button class="btn btn-primary btn-block" data-act="again">Play again</button>` : ''}
     <div style="text-align:center">${back}</div></div>`;
 }
-function win(text) {
-  S.won ||= {};
-  if (S.won.ttt) return text;
-  S.won.ttt = true; return text + ' ' + earn(RULES.game, 'Won Tic Tac Toe');
-}
+const win = text => text; // reward points for a win come in the next phase
 function finishLocal() {
   const g = S.game, w = winner(g.board); if (!w) return false;
   g.score[w.mark === 'draw' ? 'draw' : w.mark]++;
@@ -158,7 +154,7 @@ function gameEvents() {
 /* ---------- Rewards screen ---------- */
 function rewards() {
   if (!R.phone) return `<div class="pad stack fade"><div class="eyebrow">Rewards</div><h2 style="font-size:26px">Earn points every time you eat here</h2>
-    <div class="card"><h3>How you earn</h3><div class="sum"><span>Every Rs ${RULES.perRs} on your bill</span><b>1 point</b></div><div class="sum"><span>Win a game</span><b>${RULES.game} points</b></div><div class="sum"><span>Leave a review</span><b>${RULES.review} points</b></div><div class="sum"><span>Joining today</span><b>${RULES.welcome} points</b></div></div>
+    <div class="card"><h3>How you earn</h3><div class="sum"><span>Every Rs ${RULES.perRs} on your bill</span><b>1 point</b></div><div class="sum"><span>Leave a review</span><b>${RULES.review} points</b></div><div class="sum"><span>Joining today</span><b>${RULES.welcome} points</b></div></div>
     <div class="card"><h3>What points get you</h3>${REWARDS.map(([p, l]) => `<div class="sum"><span>${l}</span><b>${p} points</b></div>`).join('')}</div>
     ${S.pending ? `<div class="note">You already have ${S.pending} points waiting. Join to keep them.</div>` : ''}
     <label class="field"><span>Your name</span><input class="input" id="rn" maxlength="40" autocomplete="given-name" value="${esc(S.people[0]?.name || '')}"></label>

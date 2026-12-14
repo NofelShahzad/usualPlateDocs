@@ -114,7 +114,7 @@ Games mein ek hi game hai: **Tic Tac Toe**. Teen line mein teen nishan lagane wa
 - Doosri table ko sirf table number aur pehla naam nazar aata hai.
 - Har round ke baad score jurta hai. "Play again" par pehli chaal doosra player chalta hai.
 - Koi "Leave game" dabaye to doosre phone par likha aata hai ke woh table game chhor gayi.
-- Jeetne par 10 reward points milte hain, har visit mein ek dafa. Computer ya doosri table se jeetne par points milte hain, ek phone par apas mein khelne par nahi.
+- **Agla phase:** game jeetne par reward points (har visit mein ek dafa, sirf computer ya doosri table se jeetne par; ek phone par apas mein khelne par nahi). Pehle version mein game sirf mazay ke liye hai.
 - Har table ka QR link apna table number saath rakhta hai (index.html?table=7), isi se invite sahi table tak pohanchta hai.
 
 ### Rewards
@@ -124,7 +124,6 @@ Customer sirf mobile number aur naam se member banta hai. Koi app ya password na
 | Kaam | Points |
 | --- | --- |
 | Har Rs 100 ka bill | 1 point |
-| Tic Tac Toe jeetna | 10 points |
 | Review dena | 20 points |
 | Member banna | 50 points |
 
@@ -268,7 +267,7 @@ Pehla version sirf woh cheezein rakhta hai jin ke baghair order scan se bill tak
 | Restaurant malik | Customizable menu, ingredients, tables aur QR, staff accounts, cash aur card ke tax rates, din ki sales, waiter calls ka record, reviews, rewards members | Preferences ki report, kai branches |
 | POS aur staff | Order dalna, accept karna, bill, split, cash ya card darj karna, raseed, closing report, waiter calls, floor map | Staff reports, stock |
 | Kitchen | Screen par orders, timer, har shakhs ki preferences aur allergy alert | Station ke hisaab se taqseem (tandoor, curry, drinks) |
-| Customer | Home page ke 6 cards (Live Order, Call Waiter, Order Status, Games, Rewards, Review Us), QR menu, meal preferences, add person, customization, bill aur split | Online payment, tip, WiFi, aur games |
+| Customer | Home page ke 6 cards (Live Order, Call Waiter, Order Status, Games, Rewards, Review Us), QR menu, meal preferences, add person, customization, bill aur split | Online payment, tip, WiFi, aur games jeetne par reward points |
 
 Pehle version mein har shakhs ka hissa system nikalta hai, aur payment cash ya restaurant ki apni card machine se hoti hai.
 
