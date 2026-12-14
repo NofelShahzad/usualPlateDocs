@@ -411,3 +411,13 @@ UsualPlate ke baare mein teeno se WhatsApp par rabta ho sakta hai.
 
 Khana serve hone ke baad waiter, floor manager, manager ya owner "Finished eating · table still occupied" dabata hai. Table tab tak occupied rehti hai jab tak bill ada na ho jaye. Dine-in floor par ab "Map" ke saath "Columns" view bhi hai, jis mein yeh columns hain: Free, Order received, Cooking, Food ready, Eating, Finished eating.
 
+## Waiter screen (waiter.html)
+
+Order dene ke tareeqe teen hain: customer QR scan karke khud order deta hai, POS se staff order dalta hai, aur ab waiter apne phone se order le sakta hai. Jo customer QR istemal nahi karna chahta, waiter us ki table chunta hai, customer se pooch kar order dalta hai aur kitchen ko bhej deta hai.
+
+- Waiter email, password aur Google Authenticator se login karta hai. Floor manager bhi yeh screen istemal kar sakta hai. Cashier ko POS par bhej diya jata hai.
+- **Tables:** pehle sirf waiter ki apni tables nazar aati hain ("My tables"). "All" se baqi tables dekh sakta hai, lekin badal nahi sakta.
+- **Order lena:** table chunein, guest chunein ya naya guest add karein, dish ke saath size, spice, leave out, add-ons aur note dalein, phir kitchen ko bhejein.
+- **Needs you:** apni tables par ready khana, customer ki call, bill ki request aur order badalne ki request. Har nayi cheez par tone bajti hai, phone vibrate hota hai aur neeche tab par ginti aati hai.
+- Waiter khana serve aur "Finished eating" mark kar sakta hai. Payment POS par cashier leta hai.
+

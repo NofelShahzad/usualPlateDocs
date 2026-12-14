@@ -6,6 +6,8 @@
 {
   try { const th = localStorage.getItem('up-theme'); if (th) document.documentElement.dataset.skin = th; } catch { }
   const ME = SESSION && SESSION.r !== '*' ? SESSION : null;
+  // waiter.html runs this same code as a phone screen for waiters: their tables, taking orders, calls and ready food.
+  const WA = document.body.classList.contains('waiter-app'), HOME = WA ? 'waiter.html' : 'pos.html';
   const ROLE_NAME = { owner: 'Owner', manager: 'Manager', floor: 'Floor manager', waiter: 'Waiter', cashier: 'Cashier' };
   // Same rules as the server's CAN table: the page hides what a role can't do, the server refuses it.
   const CAN = {
@@ -35,7 +37,7 @@
 
   /* ---------- helpers ---------- */
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3000); }
-  window.onDenied = msg => { if (/signed out/i.test(msg)) { sessionStorage.removeItem('up-session'); sessionStorage.setItem('up-msg', msg); location.href = 'pos.html'; return; } toast('⛔ ' + msg); render(); };
+  window.onDenied = msg => { if (/signed out/i.test(msg)) { sessionStorage.removeItem('up-session'); sessionStorage.setItem('up-msg', msg); location.href = HOME; return; } toast('⛔ ' + msg); render(); };
   function openSheet(h) { $('#sheet').innerHTML = h; $('#sheet').classList.add('show'); $('#scrim').classList.add('show'); }
   function closeSheet() { $('#sheet').classList.remove('show'); $('#scrim').classList.remove('show'); P.cfg = null; }
   const sheetOpen = () => $('#sheet').classList.contains('show');
@@ -83,13 +85,14 @@
   function login() {
     Auth.err = sessionStorage.getItem('up-msg') || ''; sessionStorage.removeItem('up-msg');
     Auth.mount({
-      el: $('#main'), online: !!API, title: 'Sign in to your restaurant',
-      sub: 'Owners, managers and staff use the email their restaurant gave them.',
-      demo: Portal.demo(DEMO_ACC.map(([e, n, r]) => [e, `${n} · ${ROLE_NAME[r]}`]).concat([['admin@usualplate.test', 'UsualPlate super admin']]), 'demo1234'),
+      el: $('#main'), online: !!API, title: WA ? 'Waiter sign in' : 'Sign in to your restaurant',
+      sub: WA ? 'Take orders at the table for guests who don\'t use the QR code, and see calls and ready food.' : 'Owners, managers and staff use the email their restaurant gave them.',
+      demo: WA ? Portal.demo(DEMO_ACC.filter(x => ['waiter', 'floor'].includes(x[2])).map(([e, n, r]) => [e, `${n} · ${ROLE_NAME[r]}`]), 'demo1234') : Portal.demo(DEMO_ACC.map(([e, n, r]) => [e, `${n} · ${ROLE_NAME[r]}`]).concat([['admin@usualplate.test', 'UsualPlate super admin']]), 'demo1234'),
       offline: (email, pw) => { const m = DEMO_ACC.find(x => x[0] === email.toLowerCase()); return m && pw === 'demo1234' ? { token: '', r: m[3], name: m[1], role: m[2], email: m[0] } : null; },
       done: s => {
         if (s.role === 'super') { sessionStorage.setItem('up-admin', JSON.stringify(s)); location.href = 'admin.html'; return; }
-        sessionStorage.setItem('up-session', JSON.stringify(s)); location.href = 'pos.html?r=' + s.r;
+        if (WA && !CAN[s.role].includes('order')) { sessionStorage.setItem('up-msg', 'Cashiers use the POS, not the waiter screen.'); location.href = 'pos.html'; return; }
+        sessionStorage.setItem('up-session', JSON.stringify(s)); location.href = HOME + '?r=' + s.r;
       },
     });
   }
@@ -99,7 +102,7 @@
     const tiles = TABLES.map(t => {
       const os = openOf(t).filter(o => o.status !== 'draft' || o.items.length), s = os.length ? RANK.find(r => os.some(o => o.status === r)) : 'free';
       const who = assignedTo(t), mine = myTable(t);
-      return `<button class="tbl s-${s}${mine ? '' : ' locked'}" aria-pressed="${!!P.open && P.table === t}" data-act="table" data-t="${t}">
+      return `<button class="tbl s-${s}${mine ? '' : ' locked'}${WA && P.mine !== false && !mine ? ' hide' : ''}" aria-pressed="${!!P.open && P.table === t}" data-act="table" data-t="${t}">
         ${os.some(o => o.waiter || o.bill || o.change) ? `<span class="bell">${os.some(o => o.bill) ? 'Bill' : os.some(o => o.change) ? 'Change' : 'Waiter'}</span>` : ''}
         <b>T${t}</b><small>${os.length ? `${rs(lineSum(os.flatMap(o => o.items)))} · ${ago(Math.min(...os.map(o => o.at)))}` : '4 seats'}</small>
         <small class="asg">${who ? '👤 ' + esc(who) : 'Not assigned'}</small><span class="st">${os.length ? ST[s] : 'Free'}</span></button>`;
@@ -108,10 +111,30 @@
     const colOf = t => { const s = stOf(t); return s === 'draft' ? 'new' : s; };
     const body = P.fmode === 'cols' ? `<div class="fboard">${COLS.map(([k, l]) => { const ts = TABLES.filter(t => colOf(t) === k); return `<section class="fcol"><h3>${l} <b>${ts.length}</b></h3>${ts.map(t => tiles[TABLES.indexOf(t)]).join('') || '<p class="small muted">None</p>'}</section>`; }).join('')}</div>`
       : `<div class="tables">${tiles.join('')}</div>`;
-    return `<section class="floor"><div class="row between"><h2>Tables</h2><div class="chips" style="margin:0"><button class="chip" aria-pressed="${P.fmode !== 'cols'}" data-act="fmode" data-v="">Map</button><button class="chip" aria-pressed="${P.fmode === 'cols'}" data-act="fmode" data-v="cols">Columns</button></div>${can('assign') ? '<button class="btn btn-ghost btn-sm" data-act="assignall">Assign tables</button>' : ''}</div>
+    return `<section class="floor"><div class="row between"><h2>Tables</h2>${WA && ME.role === 'waiter' ? `<div class="chips" style="margin:0"><button class="chip" aria-pressed="${P.mine !== false}" data-act="mine" data-v="1">My tables</button><button class="chip" aria-pressed="${P.mine === false}" data-act="mine" data-v="">All</button></div>` : ''}<div class="chips" style="margin:0"><button class="chip" aria-pressed="${P.fmode !== 'cols'}" data-act="fmode" data-v="">Map</button><button class="chip" aria-pressed="${P.fmode === 'cols'}" data-act="fmode" data-v="cols">Columns</button></div>${can('assign') ? '<button class="btn btn-ghost btn-sm" data-act="assignall">Assign tables</button>' : ''}</div>
       ${ME.role === 'waiter' ? `<p class="small muted" style="margin:4px 0 0">You can work on tables assigned to you: ${TABLES.filter(myTable).map(t => 'T' + t).join(', ') || 'none yet. Ask the floor manager.'}</p>` : ''}
       <div class="legend"><span><i style="background:var(--accent)"></i>New</span><span><i style="background:#D99A1E"></i>Cooking</span><span><i style="background:#2F6B4A"></i>Ready</span><span><i style="background:var(--soft-text)"></i>Eating</span><span><i style="background:#6B5BD6"></i>Finished eating</span><span><i style="background:var(--line)"></i>Free</span></div>
       ${body}</section>`;
+  }
+  /* ---------- waiter screen: what needs the waiter now ---------- */
+  function needsList() {
+    return TABLES.filter(t => myTable(t) && (ME.role !== 'waiter' || assignedTo(t))).flatMap(t => { const os = openOf(t), r = [];
+      if (os.some(o => o.status === 'ready')) r.push([t, '🍽 Food ready to serve', 'ready']);
+      if (os.some(o => o.waiter)) r.push([t, '🔔 Customer called you', 'waiter']);
+      if (os.some(o => o.bill)) r.push([t, '🧾 Customer asked for the bill', 'bill']);
+      if (os.some(o => o.change)) r.push([t, '✎ Wants to change the order', 'change']);
+      return r; });
+  }
+  function needs() {
+    const l = needsList();
+    return `<section class="floor"><h2>Needs you</h2><p class="small muted" style="margin:4px 0 0">Ready food and customer calls on your tables. A sound plays when something new comes in.</p>
+      <div class="olist">${l.map(([t, txt, k]) => `<button class="ocard s-${k === 'ready' ? 'ready' : 'new'}" data-act="table" data-t="${t}"><b>Table ${t}</b><span class="st">${txt}</span></button>`).join('') || '<p class="muted">Nothing waiting right now.</p>'}</div></section>`;
+  }
+  let seenNeeds = null;
+  function needsAlert() {
+    if (!WA || !ME) return; const keys = needsList().map(([t, , k]) => t + k);
+    if (seenNeeds) { const fresh = needsList().filter(([t, , k]) => !seenNeeds.has(t + k)); if (fresh.length) { Sound.play('waiter'); try { navigator.vibrate?.([150, 80, 150]); } catch { } toast(fresh.map(([t, txt]) => `T${t}: ${txt.slice(2).trim()}`).join(' · ')); } }
+    seenNeeds = new Set(keys);
   }
   /* ---------- takeaway and delivery ---------- */
   function counter() {
@@ -344,7 +367,7 @@
   }
 
   /* ---------- page ---------- */
-  const VIEWS = [['floor', 'Dine-in floor', 'floor', '▦'], ['counter', 'Takeaway & delivery', 'floor', '⇡'], ['history', 'Orders', 'history', '☰'],
+  const VIEWS = WA ? [['floor', 'Tables', 'order', '▦'], ['needs', 'Needs you', 'order', '🔔']] : [['floor', 'Dine-in floor', 'floor', '▦'], ['counter', 'Takeaway & delivery', 'floor', '⇡'], ['history', 'Orders', 'history', '☰'],
     ['dashboard', 'Dashboard', 'dashboard', '▤'], ['closing', 'Cash closing', 'closing', '₨'], ['menu', 'Menu', 'menu', '▧'], ['hr', 'Staff & HR', 'hr', '☺'], ['settings', 'Settings', 'settings', '⚙']];
   function render() {
     Portal.out(!ME);
@@ -352,15 +375,15 @@
     loadDB();
     const views = VIEWS.filter(v => can(v[2]));
     if (!views.some(v => v[0] === P.view)) P.view = views[0][0];
-    const badge = { floor: TABLES.filter(t => openOf(t).some(o => o.status === 'ready')).length, counter: DB.orders.filter(o => !o.table && isOpen(o) && o.status !== 'draft').length };
+    const badge = { needs: needsList().length, floor: WA ? 0 : TABLES.filter(t => openOf(t).some(o => o.status === 'ready')).length, counter: DB.orders.filter(o => !o.table && isOpen(o) && o.status !== 'draft').length };
     const btn = ([k, l, , ic]) => `<button data-act="view" data-v="${k}" aria-pressed="${P.view === k}"><span class="ic" aria-hidden="true">${ic}</span>${l}${badge[k] ? `<span class="num" title="${k === 'floor' ? 'Tables with food ready' : 'Open orders'}">${badge[k]}</span>` : ''}</button>`;
     const work = views.filter(v => ['floor', 'counter', 'history'].includes(v[0])), manage = views.filter(v => !['floor', 'counter', 'history'].includes(v[0]));
-    $('#views').innerHTML = `<span class="sec">Service</span>${work.map(btn).join('')}${manage.length ? `<span class="sec">Manage</span>${manage.map(btn).join('')}` : ''}`;
+    $('#views').innerHTML = WA ? views.map(btn).join('') : `<span class="sec">Service</span>${work.map(btn).join('')}${manage.length ? `<span class="sec">Manage</span>${manage.map(btn).join('')}` : ''}`;
     Portal.me(ME.name, ROLE_NAME[ME.role], ME.email);
     Portal.title(VIEWS.find(v => v[0] === P.view)[1], `Signed in as ${ROLE_NAME[ME.role]}`);
     Modules.ctx = ctx();
     const y = scrollY, fo = document.activeElement?.id, sel = fo && document.activeElement.selectionStart;
-    $('#main').innerHTML = P.view === 'menu' ? MenuMod.html(Modules.ctx) : P.view === 'hr' ? HRMod.html(Modules.ctx) : P.view === 'floor' ? `<div class="pos">${floor()}${float()}</div>` : P.view === 'counter' ? `<div class="pos">${counter()}${float()}</div>`
+    $('#main').innerHTML = P.view === 'menu' ? MenuMod.html(Modules.ctx) : P.view === 'hr' ? HRMod.html(Modules.ctx) : P.view === 'floor' ? `<div class="pos">${floor()}${float()}</div>` : P.view === 'needs' ? `<div class="pos">${needs()}${float()}</div>` : P.view === 'counter' ? `<div class="pos">${counter()}${float()}</div>`
       : { history, dashboard, closing, settings: settingsView }[P.view]();
     scrollTo(0, y);
     const f = fo && document.getElementById(fo); if (f && f.closest('#main')) { f.focus(); try { f.setSelectionRange(sel, sel); } catch { } }
@@ -378,7 +401,7 @@
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     const a = b.dataset.act, v = b.dataset.v, T = ME && target();
     const A = {
-      logout: () => { sessionStorage.removeItem('up-session'); location.href = 'pos.html'; },
+      logout: () => { sessionStorage.removeItem('up-session'); location.href = HOME; },
       view: () => { P.view = v; P.tenders = []; P.open = false; render(); scrollTo(0, 0); },
       table: () => { P.table = +b.dataset.t; P.guest = 'Guest 1'; P.tenders = []; P.open = true; render(); },
       pickorder: () => { P.oid = +v; P.tenders = []; P.open = true; render(); },
@@ -408,6 +431,7 @@
       void: () => reasonSheet('void', b.dataset.o + ':' + b.dataset.n),
       vqty: () => mutate(db => { const o = db.orders.find(x => x.id === +b.dataset.o), i = o.items[+b.dataset.n]; if (!i || i.qty < 2) return; o.changes ||= []; o.changes.push({ ...me(), kind: 'qty', dish: i.dish, size: i.size, who: i.who, from: i.qty, to: i.qty - 1, price: i.price }); i.qty--; o.updatedAt = Date.now(); log(db, `${tLabel(o, 1)}: ${dish(i.dish).name} ${i.qty + 1} → ${i.qty}`); }),
       fmode: () => { P.fmode = v; render(); },
+      mine: () => { P.mine = !!v; render(); },
       eaten: () => { mutate(db => { db.orders.filter(o => T.orders.some(x => x.id === o.id) && o.status === 'served').forEach(o => o.status = 'done'); log(db, `${T.label}: finished eating`); }); toast(`${T.label}: finished eating. The table stays occupied until the bill is paid.`); },
       send: () => { const id = T.draft.id; mutate(db => { const o = db.orders.find(x => x.id === id); o.status = 'new'; o.at = Date.now(); log(db, `${tLabel(o, 1)}: sent ${o.items.length} item${o.items.length > 1 ? 's' : ''} to the kitchen`); }); toast(`Sent to the kitchen · ${T.label}`); },
       serve: () => mutate(db => db.orders.filter(o => T.orders.some(x => x.id === o.id) && o.status === 'ready').forEach(o => o.status = 'served')),
@@ -473,11 +497,12 @@
   // Live: changes from other devices (customer phones, kitchen, other staff) redraw the screen.
   onDB(() => {
     if (!ME) return;
+    needsAlert();
     if (!sheetOpen()) return render();
     const s = $('#sheet').scrollTop, focus = document.activeElement?.id;
     if ($('#sheet [data-act="complete"]')) checkoutSheet(); else if ($('#sheet .picker') || P.cfg) { if (focus !== 'q' && focus !== 'cnote') picker(); }
     $('#sheet').scrollTop = s;
   });
   setInterval(() => { if (ME && !sheetOpen()) render(); }, 30000);
-  render();
+  render(); needsAlert();
 }

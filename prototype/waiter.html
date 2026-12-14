@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F2A24">
+<title>UsualPlate Waiter</title>
+<meta name="claude:search" content="UsualPlate waiter screen for phones. Waiters sign in, see their assigned tables, pick a table and take the order from guests who don't use the QR code, with sizes, spice, leave-out and notes per guest, send it to the kitchen, serve ready food, mark finished eating, and get a sound for customer calls, bill requests and ready food.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="ops.css?v=17">
+</head>
+<body class="ops portal out waiter-app">
+<div class="pmain">
+  <header class="ptop">
+    <span class="logo" aria-hidden="true">U</span>
+    <div class="wt"><h1 id="ptitle">Waiter</h1><span class="ctx" id="pctx"></span></div><span class="sp"></span>
+    <div id="who"></div>
+  </header>
+  <main id="main"></main>
+</div>
+<nav class="wnav" id="views" aria-label="Waiter menu"></nav>
+<div id="scrim" class="scrim" data-act="close"></div>
+<section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Order details"></section>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="printarea"></div>
+<script src="data.js?v=11"></script>
+<script src="store.js?v=6"></script>
+<script src="posstats.js?v=3"></script>
+<script src="qr.js?v=1"></script>
+<script src="auth.js?v=3"></script>
+<script src="modules.js?v=3"></script>
+<script src="pos.js?v=14"></script>
+</body>
+</html>
