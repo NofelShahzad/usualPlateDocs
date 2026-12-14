@@ -99,7 +99,7 @@
     const tiles = TABLES.map(t => {
       const os = openOf(t).filter(o => o.status !== 'draft' || o.items.length), s = os.length ? RANK.find(r => os.some(o => o.status === r)) : 'free';
       const who = assignedTo(t), mine = myTable(t);
-      return `<button class="tbl s-${s}${mine ? '' : ' locked'}" aria-pressed="${P.table === t}" data-act="table" data-t="${t}">
+      return `<button class="tbl s-${s}${mine ? '' : ' locked'}" aria-pressed="${!!P.open && P.table === t}" data-act="table" data-t="${t}">
         ${os.some(o => o.waiter || o.bill || o.change) ? `<span class="bell">${os.some(o => o.bill) ? 'Bill' : os.some(o => o.change) ? 'Change' : 'Waiter'}</span>` : ''}
         <b>T${t}</b><small>${os.length ? `${rs(lineSum(os.flatMap(o => o.items)))} · ${ago(Math.min(...os.map(o => o.at)))}` : '4 seats'}</small>
         <small class="asg">${who ? '👤 ' + esc(who) : 'Not assigned'}</small><span class="st">${os.length ? ST[s] : 'Free'}</span></button>`;
@@ -117,7 +117,7 @@
   function counter() {
     const list = DB.orders.filter(o => !o.table && isOpen(o) && (o.status !== 'draft' || o.items.length || o.id === P.oid)).sort((a, b) => b.at - a.at);
     return `<section class="floor"><div class="row between"><h2>Open orders</h2>${can('order') ? '<button class="btn btn-accent btn-sm" data-act="neworder">+ New order</button>' : ''}</div>
-      <div class="olist">${list.map(o => `<button class="ocard s-${o.status}" aria-pressed="${P.oid === o.id}" data-act="pickorder" data-v="${o.id}"><b>${tLabel(o)}</b><small>${esc(o.cust?.name || 'Walk-in')}${o.type === 'delivery' ? ' · 🛵' : ' · 🛍️'}</small><small>${rs(lineSum(o.items))} · ${ago(o.at)}</small><span class="st">${ST[o.status]}</span></button>`).join('') || '<p class="muted">No takeaway or delivery orders open.</p>'}</div></section>`;
+      <div class="olist">${list.map(o => `<button class="ocard s-${o.status}" aria-pressed="${!!P.open && P.oid === o.id}" data-act="pickorder" data-v="${o.id}"><b>${tLabel(o)}</b><small>${esc(o.cust?.name || 'Walk-in')}${o.type === 'delivery' ? ' · 🛵' : ' · 🛍️'}</small><small>${rs(lineSum(o.items))} · ${ago(o.at)}</small><span class="st">${ST[o.status]}</span></button>`).join('') || '<p class="muted">No takeaway or delivery orders open.</p>'}</div></section>`;
   }
   function newOrderSheet(type = 'take') {
     openSheet(`<div class="grab"><button class="x" data-act="close" aria-label="Close">×</button></div>
@@ -131,6 +131,8 @@
   }
 
   /* ---------- the panel on the right ---------- */
+  // The table or order panel floats over the page like a chat window, open after a tap, closed with ×.
+  const float = () => P.open ? panel().replace('<aside class="panel">', `<aside class="panel float" role="dialog" aria-label="Table or order details"><button class="x pclose" data-act="pclose" aria-label="Close">×</button>`) : '';
   function panel() {
     const T = target();
     if (!T) {
@@ -358,7 +360,7 @@
     Portal.title(VIEWS.find(v => v[0] === P.view)[1], `Signed in as ${ROLE_NAME[ME.role]}`);
     Modules.ctx = ctx();
     const y = scrollY, fo = document.activeElement?.id, sel = fo && document.activeElement.selectionStart;
-    $('#main').innerHTML = P.view === 'menu' ? MenuMod.html(Modules.ctx) : P.view === 'hr' ? HRMod.html(Modules.ctx) : P.view === 'floor' ? `<div class="pos">${floor()}${panel()}</div>` : P.view === 'counter' ? `<div class="pos">${counter()}${panel()}</div>`
+    $('#main').innerHTML = P.view === 'menu' ? MenuMod.html(Modules.ctx) : P.view === 'hr' ? HRMod.html(Modules.ctx) : P.view === 'floor' ? `<div class="pos">${floor()}${float()}</div>` : P.view === 'counter' ? `<div class="pos">${counter()}${float()}</div>`
       : { history, dashboard, closing, settings: settingsView }[P.view]();
     scrollTo(0, y);
     const f = fo && document.getElementById(fo); if (f && f.closest('#main')) { f.focus(); try { f.setSelectionRange(sel, sel); } catch { } }
@@ -377,15 +379,16 @@
     const a = b.dataset.act, v = b.dataset.v, T = ME && target();
     const A = {
       logout: () => { sessionStorage.removeItem('up-session'); location.href = 'pos.html'; },
-      view: () => { P.view = v; P.tenders = []; render(); scrollTo(0, 0); },
-      table: () => { P.table = +b.dataset.t; P.guest = 'Guest 1'; P.tenders = []; render(); if (innerWidth <= 900) document.querySelector('.panel').scrollIntoView({ behavior: 'smooth' }); },
-      pickorder: () => { P.oid = +v; P.tenders = []; render(); if (innerWidth <= 900) document.querySelector('.panel').scrollIntoView({ behavior: 'smooth' }); },
+      view: () => { P.view = v; P.tenders = []; P.open = false; render(); scrollTo(0, 0); },
+      table: () => { P.table = +b.dataset.t; P.guest = 'Guest 1'; P.tenders = []; P.open = true; render(); },
+      pickorder: () => { P.oid = +v; P.tenders = []; P.open = true; render(); },
+      pclose: () => { P.open = false; render(); },
       neworder: () => newOrderSheet('take'), ntype: () => newOrderSheet(v),
       createorder: () => {
         const name = $('#cn').value.trim(), phone = ($('#cph')?.value || '').replace(/[\s-]/g, ''), addr = ($('#cad')?.value || '').trim();
         if (v === 'delivery' && (!name || !/^03\d{9}$/.test(phone) || addr.length < 5)) { $('#nerr').textContent = 'Delivery needs a name, a mobile number like 0300 1234567 and an address.'; return; }
         const o = mutate(db => { const d = { id: db.nextId++, table: null, type: v, cust: { name: name || 'Walk-in', phone, addr }, src: 'POS', at: Date.now(), status: 'draft', by: ME.name, items: [] }; db.orders.push(d); return d; });
-        if (!o) return; P.oid = o.id; closeSheet(); render(); picker();
+        if (!o) return; P.oid = o.id; P.open = true; closeSheet(); render(); picker();
       },
       additems: () => { P.q = ''; picker(); }, guest: () => { const n = new Set(itemsOf(T).map(i => i.who).filter(w => w !== 'Shared')).size + 1; P.guest = 'Guest ' + n; picker(); },
       for: () => { P.guest = v; picker(); }, cat: () => { P.cat = v; picker(); },

@@ -278,3 +278,10 @@ body.portal .kpi b{font-size:clamp(20px,1.9vw,28px);display:block;overflow:hidde
 .fcol h3{font-size:14px;margin:2px 4px;display:flex;justify-content:space-between}.fcol .tbl{width:100%}
 .chg{margin-top:10px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#EDB63E 14%,transparent);font-size:13px;display:grid;gap:3px}
 .chg b{font-size:12px;text-transform:uppercase;letter-spacing:.04em}.chg .k-void{color:var(--danger,#B3261E)}
+
+/* table / order panel as a floating window over the page */
+.pos{grid-template-columns:minmax(0,1fr)!important}
+.panel.float{position:fixed!important;top:auto!important;right:24px;bottom:24px;z-index:30;width:min(420px,calc(100vw - 48px));max-height:calc(100dvh - 110px)!important;overflow:auto;border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.25);animation:popin .2s ease-out}
+.panel.float .pclose{position:sticky;top:0;float:right;width:36px;height:36px;min-height:36px;font-size:22px;line-height:1;border-radius:50%;margin:-6px -6px 0 10px;z-index:2;background:var(--surface);border:1px solid var(--line)}
+@keyframes popin{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+@media (max-width:640px){.panel.float{left:8px;right:8px;bottom:8px;width:auto;max-height:85dvh!important}}
