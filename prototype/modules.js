@@ -53,7 +53,9 @@ const MenuMod = {
     return `${xBtn}<div class="pad stack mform" style="padding-top:24px"><h2 style="font-size:22px">${e.id ? 'Edit dish' : 'Add a dish'}</h2>
       <label class="field"><span>Dish name</span><input class="input" data-mf="name" maxlength="60" value="${esc(e.name)}" placeholder="e.g. Chicken Handi"></label>
       <div class="two"><label class="field"><span>Category</span><select class="input" data-mf="cat">${m.cats.map(c => `<option${c === e.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
-        <label class="field"><span>Photo</span><select class="input" data-mf="img"><option value="">No photo</option>${imgs.map(i => `<option value="${i}"${i === e.img ? ' selected' : ''}>${i.replace(/-/g, ' ')}</option>`).join('')}</select></label></div>
+        <label class="field"><span>Photo (optional)</span><select class="input" data-mf="img"><option value="">No photo</option>${String(e.img || '').startsWith('data:') ? '<option value="__up" selected>Uploaded photo</option>' : ''}${imgs.map(i => `<option value="${i}"${i === e.img ? ' selected' : ''}>${i.replace(/-/g, ' ')}</option>`).join('')}</select></label></div>
+      <div class="photo-row">${e.img ? `<img class="ph" src="${IMG(e.img)}" alt="">` : '<div class="ph blank">No photo</div>'}<label class="btn btn-ghost btn-sm">Upload a photo<input type="file" accept="image/*" id="m-file" hidden></label>
+        ${e.img ? '<button type="button" class="link" data-act="m-nophoto">Remove photo</button>' : ''}<span class="small muted">Optional. Without a photo the dish shows its first letter.</span></div>
       <label class="field"><span>Short description</span><textarea class="input" data-mf="desc" rows="2" maxlength="140">${esc(e.desc || '')}</textarea></label>
       <div class="field"><span>Sizes and prices</span>${e.sizes.map((z, i) => `<div class="size-row"><input class="input" data-mf="sl" data-i="${i}" value="${esc(z.l)}" placeholder="Size, e.g. Half" aria-label="Size name">
         <input class="input" data-mf="sp" data-i="${i}" type="number" min="1" inputmode="numeric" value="${z.p || ''}" placeholder="Price, Rs" aria-label="Price in rupees">
@@ -82,6 +84,7 @@ const MenuMod = {
     if (a === 'm-cat') { st.cat = v; ctx.redraw(); }
     if (a === 'm-new') { const m = menuOf(ctx.db()); st.err = ''; st.edit = { id: '', name: '', cat: st.cat || m.cats[0], img: '', desc: '', sizes: [{ l: 'Regular', p: 0 }], contains: [], allergens: [], tags: [] }; this.openForm(ctx); }
     if (a === 'm-edit') { st.err = ''; st.edit = JSON.parse(JSON.stringify(menuOf(ctx.db()).dishes.find(d => d.id === v))); this.openForm(ctx); }
+    if (a === 'm-nophoto') { st.edit.img = ''; this.openForm(ctx); }
     if (a === 'm-szadd') { st.edit.sizes.push({ l: '', p: 0 }); this.openForm(ctx); }
     if (a === 'm-szdel') { st.edit.sizes.splice(+v, 1); this.openForm(ctx); }
     if (a === 'm-flag') { st.edit[v] = !st.edit[v]; el.setAttribute('aria-pressed', st.edit[v]); el.classList.toggle('danger', v === 'off' && st.edit[v]); }
@@ -118,9 +121,20 @@ const MenuMod = {
   input(el, ctx) {
     const e = this.st.edit, k = el.dataset.mf;
     if (el.id === 'm-q') { this.st.q = el.value; ctx.redraw(); return; }
+    if (k === 'img' && e) { if (el.value !== '__up') { e.img = el.value; this.openForm(ctx); } return; }
     if (k && e) { if (k === 'sl') e.sizes[+el.dataset.i].l = el.value; else if (k === 'sp') e.sizes[+el.dataset.i].p = +el.value; else e[k] = el.value; }
   },
   change(el, ctx) {
+    if (el.id === 'm-file' && el.files[0]) { // shrink to 480 px so it stays small, then keep it with the dish
+      const f = el.files[0]; if (!f.type.startsWith('image/')) { this.st.err = 'Pick an image file.'; return this.openForm(ctx); }
+      const img = new Image(); img.onload = () => {
+        const k = Math.min(1, 480 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        this.st.edit.img = c.toDataURL('image/jpeg', 0.8); URL.revokeObjectURL(img.src); this.st.err = ''; this.openForm(ctx);
+      };
+      img.onerror = () => { this.st.err = 'That photo could not be read.'; this.openForm(ctx); };
+      img.src = URL.createObjectURL(f); return;
+    }
     if (el.dataset.mc == null) return;
     const i = +el.dataset.mc, m = menuOf(ctx.db()), old = m.cats[i], n = el.value.trim();
     if (!n || n === old) { el.value = old; return; }

@@ -269,3 +269,5 @@ body.portal .kpi b{font-size:clamp(20px,1.9vw,28px);display:block;overflow:hidde
 .ov-table tr.off td{opacity:.55}
 .nowrap{white-space:nowrap}
 @media (max-width:600px){.mt-row{grid-template-columns:48px minmax(0,1fr)}.mt-act{grid-column:1/-1;justify-content:flex-start}.two{grid-template-columns:1fr}}
+.photo-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.photo-row .ph{width:72px;height:72px;border-radius:12px;object-fit:cover;display:grid;place-items:center;font-size:11px;background:var(--surface2)}

@@ -1,6 +1,6 @@
 /* Shared by the customer app, kitchen screen and POS. */
 const TAX = { cash: 0.16, card: 0.08 }; // Punjab demo rates, see business document
-const IMG = n => `assets/dishes/${n}.jpg`;
+const IMG = n => String(n).startsWith('data:image/') ? n : `assets/dishes/${n}.jpg`; // built-in photo name, or an uploaded photo
 const hf = (h, f) => [{ l: 'Half', p: h }, { l: 'Full', p: f }];
 const one = p => [{ l: 'Regular', p }];
 const KARAHI = ['onion', 'garlic', 'coriander', 'green chilli'];

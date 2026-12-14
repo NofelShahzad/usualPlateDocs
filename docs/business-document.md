@@ -107,7 +107,7 @@ Prototype mein POS ab is tarah chalta hai. Yeh sirf demo hai, asal development b
 - Cash closing: gine hue cash ka muqabla system ke cash se.
 
 **Menu module (owner aur manager).** Portal ke Menu module mein:
-- Dish jodna, badalna aur hatana (CRUD): naam, category, photo, description, sizes aur har size ki qeemat, veg, mirch ka darja, kya cheez nikalwai ja sakti hai, allergens aur diet tags.
+- Dish jodna, badalna aur hatana (CRUD): naam, category, photo (optional: list se chunein ya apni photo upload karein), description, sizes aur har size ki qeemat, veg, mirch ka darja, kya cheez nikalwai ja sakti hai, allergens aur diet tags.
 - Ek tap se dish ko "sold out" ya dobara "available" karna.
 - Categories jodna, naam badalna, tarteeb badalna, aur khaali category hatana.
 - Tabdeeli foran customer ke phone, kitchen aur POS par nazar aati hai.
@@ -119,7 +119,7 @@ Prototype mein POS ab is tarah chalta hai. Yeh sirf demo hai, asal development b
 - **Attendance:** har din ka clock in aur clock out, aur Present, Late, Absent, Leave ya Day off.
 - **Payroll:** mahine ka andaza. Tankhwah ko 26 kaam ke dinon se taqseem karke, kaam ya chhutti wale dinon se zarb diya jata hai.
 
-**Date filter.** Portal ki lists mein tarikh ka filter hai (Aaj, 7 din, 30 din, Sab, ya apni pasand ki "se" aur "tak" tarikh). Yeh POS ki order history mein, aur super admin ke orders, payments aur activity mein lagta hai.
+**Date filter.** Portal ki lists mein tarikh ka filter hai (Aaj, 7 din, 30 din, Sab, ya apni pasand ki "se" aur "tak" tarikh). Yeh POS ke dashboard aur order history mein, aur super admin ke dashboard, orders, payments aur activity mein lagta hai. Dashboard ki sales, bills, average bill, din ke hisaab se sales, payment methods, best-selling items aur ghante ke hisaab se sales sab chuni hui tarikhon ke hain.
 
 **Customer ko tone.** Kitchen jab order ka status badle (cooking, ready ya served), to customer ke phone par tone bajti hai, phone vibrate karta hai aur paigham aata hai.
 

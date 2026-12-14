@@ -41,7 +41,7 @@
       <p class="small muted">Dishes, prices and sold-out are now changed by the owner or manager in the portal's Menu module (sign-in needed). This list is read-only.</p>
       <div class="chips" style="margin:12px 0">${CATS.map(c => `<button class="chip" aria-pressed="${M.cat === c}" data-act="cat" data-v="${c}">${c}</button>`).join('')}</div>
       <div class="stack">${MENU.filter(d => d.cat === M.cat).map(d => `<div class="card mrow${d.off ? ' off' : ''}">
-        <div class="mimg">${d.img ? `<img class="ph" src="assets/dishes/${d.img}.jpg" alt="">` : `<div class="ph blank">${esc(d.name[0])}</div>`}</div>
+        <div class="mimg">${d.img ? `<img class="ph" src="${IMG(d.img)}" alt="">` : `<div class="ph blank">${esc(d.name[0])}</div>`}</div>
         <div class="mtxt"><b class="wrap">${esc(d.name)}</b><small class="muted">${d.sizes.map(z => `${esc(z.l)} ${rs(z.p)}`).join(' · ')}</small></div>
         <span class="pill">${d.off ? 'Sold out' : 'Available'}</span></div>`).join('')}</div>`;
   }
