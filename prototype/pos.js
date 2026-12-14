@@ -132,7 +132,7 @@
 
   /* ---------- the panel on the right ---------- */
   // The table or order panel floats over the page like a chat window, open after a tap, closed with ×.
-  const float = () => P.open ? panel().replace('<aside class="panel">', `<aside class="panel float" role="dialog" aria-label="Table or order details"><button class="x pclose" data-act="pclose" aria-label="Close">×</button>`) : '';
+  const float = () => P.open && (P.view !== 'counter' || target()) ? panel().replace('<aside class="panel">', `<aside class="panel float" role="dialog" aria-label="Table or order details"><button class="x pclose" data-act="pclose" aria-label="Close">×</button>`) : '';
   function panel() {
     const T = target();
     if (!T) {

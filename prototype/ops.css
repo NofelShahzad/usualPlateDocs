@@ -285,3 +285,4 @@ body.portal .kpi b{font-size:clamp(20px,1.9vw,28px);display:block;overflow:hidde
 .panel.float .pclose{position:sticky;top:0;float:right;width:36px;height:36px;min-height:36px;font-size:22px;line-height:1;border-radius:50%;margin:-6px -6px 0 10px;z-index:2;background:var(--surface);border:1px solid var(--line)}
 @keyframes popin{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
 @media (max-width:640px){.panel.float{left:8px;right:8px;bottom:8px;width:auto;max-height:85dvh!important}}
+.olist>p{grid-column:1/-1}
