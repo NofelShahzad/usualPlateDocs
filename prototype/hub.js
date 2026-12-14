@@ -103,7 +103,7 @@ function challengeSheet() {
   openSheet(`<div class="grab"><button class="x" data-act="close" aria-label="Close">×</button></div>
     <div class="pad stack" style="padding-top:28px"><h2 style="font-size:24px">Challenge another table</h2>
     <p class="muted small" style="margin-top:4px">Pick the table. They see your invite on their phone and can say yes or no. Only your table number and first name are shown.</p>
-    <div class="tables">${Array.from({ length: 10 }, (_, i) => i + 1).filter(n => n !== TABLE).map(n => `<button class="tbl" data-act="invite" data-v="${n}">Table<b>${n}</b></button>`).join('')}</div></div>`);
+    <div class="tpicks">${Array.from({ length: 10 }, (_, i) => i + 1).filter(n => n !== TABLE).map(n => `<button class="tpick" data-act="invite" data-v="${n}">Table<b>${n}</b></button>`).join('')}</div></div>`);
 }
 function newLocal(mode) { S.match = null; S.game = { mode, board: Array(9).fill(''), turn: 'X', start: 'X', score: { X: 0, O: 0, draw: 0 } }; }
 function ttt() {

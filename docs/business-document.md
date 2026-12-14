@@ -60,6 +60,45 @@ Har restaurant apna menu khud banata aur jab chahe badalta hai:
 
 POS QR orders aur staff ke dale hue orders ko ek hi jagah jama karta hai. Is se dine-in, takeaway aur QR istemal na karne wale customers ka hisaab bhi usi system mein rehta hai. Din ke aakhir mein cash aur card ki closing report banti hai.
 
+Prototype mein POS ab is tarah chalta hai. Yeh sirf demo hai, asal development baad mein alag repo mein hogi.
+
+**Har restaurant ka data alag.** Har restaurant ke orders, payments aur reports alag rakhe jate hain. Demo mein do restaurants hain: Khyber Koyla Karahi aur Lahore Grill House. Server ek restaurant ke staff ko doosre restaurant ka data na dikhata hai na badalne deta hai. Pehle har phone par wahi 5 orders is liye aate the ke server mein sirf ek mushtarka data tha aur kisi restaurant ki pehchan nahi thi.
+
+**Login aur roles.** Staff 4 hindson ke PIN se login karta hai. Har role ko sirf apne kaam nazar aate hain, aur server bhi baqi kaam rok deta hai.
+
+| Role | Kya kar sakta hai |
+| --- | --- |
+| Owner | Sab kuch: order, kitchen ko bhejna, tables assign, cancel, payment, har had tak discount, refund, dashboard, cash closing, settings (service charge, delivery fee) |
+| Manager | Owner jaisa, settings ke siwa; discount 25% tak |
+| Floor manager | Tables waiters ko assign karna, orders lena aur dekhna, cancel |
+| Waiter | Sirf apni assigned tables par order lena, badalna aur kitchen ko bhejna |
+| Cashier | Checkout, bill, payment, receipt, discount 10% tak, cash closing |
+
+**POS mein kya hai:**
+
+- Dine-in floor: tables, waiter ka naam aur order ka haal.
+- Takeaway aur delivery: customer ka naam, phone aur pata. Delivery par delivery fee lagti hai.
+- Order banana:
+  - Menu categories, search, sizes, mirch ka darja aur kya nikalna hai.
+  - Add-ons jaise extra gravy ya butter tarka.
+  - Special instructions aur quantity.
+- Kitchen ko bhejna, jis ke baad order kitchen screen par live aata hai.
+- Checkout:
+  - Discount wajah ke saath, role ki had tak.
+  - Dine-in par service charge.
+  - Tax cash par 16%, card ya wallet par 8%.
+  - Kai payments ek bill mein, jaise kuch card se aur baqi cash se. Har hisse par apne tareeqe ka tax lagta hai.
+  - Cash mein baqi paisay (change) ka hisaab.
+- Invoice number aur printable receipt.
+- Order history: cancel aur void wajah ke saath, aur refund (sirf owner ya manager).
+- Dashboard:
+  - Aaj ki aur 7 din ki sales, orders, average bill.
+  - Pending, completed, cancelled aur refunds.
+  - Payment methods, best-selling items, ghante ke hisaab se sales, aur recent transactions.
+- Cash closing: gine hue cash ka muqabla system ke cash se.
+
+**Super admin.** Platform ka malik har restaurant ki POS sales, orders, payments aur activity (kis ne kab kya kiya) dekh sakta hai. Woh kisi restaurant ka POS band ya chalu kar sakta hai. Restaurant ka data woh badal nahi sakta, sirf dekh sakta hai.
+
 ## Customer ka home page
 
 Customer QR scan karta hai to pehle ek home page khulta hai jis par chhe (6) cards hain. Har card ek module kholta hai, aur card par us ka taaza haal likha hota hai, jaise "Cooking in the kitchen" ya "105 points".
