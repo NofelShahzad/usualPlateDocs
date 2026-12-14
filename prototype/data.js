@@ -45,6 +45,18 @@ const MENU = [
   { id: 'mt', cat: 'Meetha', name: 'Mutanjan', desc: 'Sweet coloured rice with nuts and khoya.', sizes: one(299), veg: true, allergens: ['nuts', 'dairy'], tags: ['Vegetarian'] },
 ];
 const CATS = [...new Set(MENU.map(d => d.cat))];
+// The built-in menu is the starting menu. Each restaurant's own menu lives in its data (db.menu = { cats, dishes })
+// and is edited in the POS portal's Menu module or by the super admin. applyMenu() puts it in MENU and CATS.
+const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const MENU_DEFAULT = JSON.parse(JSON.stringify(MENU));
+const MENU_ALL = []; // every dish ever on this menu, removed ones too, so old orders keep their names
+const menuOf = db => (db && db.menu) || { cats: [...new Set(MENU_DEFAULT.map(d => d.cat))], dishes: JSON.parse(JSON.stringify(MENU_DEFAULT)) };
+function applyMenu(db) {
+  const m = menuOf(db), live = m.dishes.filter(d => !d.gone);
+  MENU.splice(0, MENU.length, ...live);
+  CATS.splice(0, CATS.length, ...m.cats.filter(c => live.some(d => d.cat === c)));
+  MENU_ALL.splice(0, MENU_ALL.length, ...m.dishes, ...MENU_DEFAULT.filter(d => !m.dishes.some(x => x.id === d.id)));
+}
 const OPT = {
   diet: ['Vegetarian', 'Vegan', 'High protein', 'Low carb', 'Sugar-free'],
   allergy: ['Nuts', 'Dairy', 'Gluten', 'Egg', 'Seafood'],
@@ -61,17 +73,16 @@ const initials = name => {
   const f = [...w[0]][0], l = w.length > 1 ? [...w[w.length - 1]][0] : '';
   return (f + l).toUpperCase();
 };
-const dish = id => MENU.find(d => d.id === id);
+const dish = id => MENU.find(d => d.id === id) || MENU_ALL.find(d => d.id === id) || { id, cat: '', name: 'Removed item', desc: '', sizes: [{ l: 'Regular', p: 0 }], gone: true };
 const lc = a => (a || []).map(x => x.toLowerCase());
 
-/* Manager changes (prices, sold out, tax rates) saved in this browser and applied everywhere. */
+/* Manager screen settings saved in this browser (tax rates). Menu changes live in each restaurant's data. */
 const MGR_KEY = 'up-manager-v1';
 function loadMgr() { try { return JSON.parse(localStorage.getItem(MGR_KEY)) || {}; } catch { return {}; } }
 function saveMgr(m) { try { localStorage.setItem(MGR_KEY, JSON.stringify(m)); } catch { } }
 (function applyMgr() {
   const m = loadMgr();
   if (m.tax) Object.assign(TAX, m.tax);
-  Object.entries(m.dishes || {}).forEach(([id, o]) => { const d = MENU.find(x => x.id === id); if (!d) return; if (o.off != null) d.off = o.off; (o.prices || []).forEach((p, i) => { if (d.sizes[i] && p > 0) d.sizes[i].p = p; }); });
 })();
 
 /* Alert tones, made in the browser (no sound files). Sound is ON by default; staff can mute it.
@@ -87,7 +98,7 @@ const Sound = {
   setMuted(m) { this.muted = m; try { localStorage.setItem('up-mute', m ? '1' : '0'); } catch { } },
   play(kind) {
     if (!this.on) return false;
-    const seq = { waiter: [[880, 0], [880, .28], [880, .56]], update: [[700, 0]], order: [[660, 0], [990, .2]] }[kind] || [[660, 0]];
+    const seq = { waiter: [[880, 0], [880, .28], [880, .56]], update: [[700, 0]], status: [[523, 0], [659, .15], [784, .3]], order: [[660, 0], [990, .2]] }[kind] || [[660, 0]];
     const t0 = this.ctx.currentTime;
     seq.forEach(([f, d]) => {
       const o = this.ctx.createOscillator(), g = this.ctx.createGain();

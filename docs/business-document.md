@@ -106,7 +106,24 @@ Prototype mein POS ab is tarah chalta hai. Yeh sirf demo hai, asal development b
   - Payment methods, best-selling items, ghante ke hisaab se sales, aur recent transactions.
 - Cash closing: gine hue cash ka muqabla system ke cash se.
 
-**Super admin.** Platform ka malik har restaurant ki POS sales, orders, payments aur activity (kis ne kab kya kiya) dekh sakta hai. Woh kisi restaurant ka POS band ya chalu kar sakta hai. Restaurant ka data woh badal nahi sakta, sirf dekh sakta hai.
+**Menu module (owner aur manager).** Portal ke Menu module mein:
+- Dish jodna, badalna aur hatana (CRUD): naam, category, photo, description, sizes aur har size ki qeemat, veg, mirch ka darja, kya cheez nikalwai ja sakti hai, allergens aur diet tags.
+- Ek tap se dish ko "sold out" ya dobara "available" karna.
+- Categories jodna, naam badalna, tarteeb badalna, aur khaali category hatana.
+- Tabdeeli foran customer ke phone, kitchen aur POS par nazar aati hai.
+- Hatai hui dish purane orders aur reports mein apne naam aur qeemat ke saath rehti hai.
+- Har restaurant ka menu alag hai. Demo mein Lahore Grill House ka menu chhota hai aur qeematein alag hain.
+
+**Staff & HR module (owner aur manager).** Is mein teen hisse hain:
+- **Staff:** staff ka account banana, aur naam, role, phone, shift, joining date aur tankhwah badalna. Account band ya chalu karna (band karte hi woh log out ho jata hai), Google Authenticator reset karna, aur staff hatana. Manager sirf floor manager, waiter aur cashier ko sambhal sakta hai. Owner aur manager ke accounts sirf owner (ya UsualPlate) badal sakta hai. Koi apna account band nahi kar sakta aur apna role nahi badal sakta.
+- **Attendance:** har din ka clock in aur clock out, aur Present, Late, Absent, Leave ya Day off.
+- **Payroll:** mahine ka andaza. Tankhwah ko 26 kaam ke dinon se taqseem karke, kaam ya chhutti wale dinon se zarb diya jata hai.
+
+**Date filter.** Portal ki lists mein tarikh ka filter hai (Aaj, 7 din, 30 din, Sab, ya apni pasand ki "se" aur "tak" tarikh). Yeh POS ki order history mein, aur super admin ke orders, payments aur activity mein lagta hai.
+
+**Customer ko tone.** Kitchen jab order ka status badle (cooking, ready ya served), to customer ke phone par tone bajti hai, phone vibrate karta hai aur paigham aata hai.
+
+**Super admin.** Platform ka malik har restaurant ki POS sales, orders, payments aur activity (kis ne kab kya kiya) dekh sakta hai. Woh kisi restaurant ka POS band ya chalu kar sakta hai. Super admin har restaurant ka menu (CRUD) aur staff (Staff & HR) bhi sambhal sakta hai. Orders aur payments woh badal nahi sakta, sirf dekh sakta hai.
 
 ## Customer ka home page
 

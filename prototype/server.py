@@ -43,8 +43,15 @@ for r, domain, people in [
     ("lgh", "grillhouse.test", [("owner", "Zara"), ("manager", "Faisal"), ("floor", "Rabia"), ("waiter", "Danish"), ("cashier", "Asma")]),
 ]:
     for user, name in people:
-        ACCOUNTS[f"{user}@{domain}"] = {"pw": DEMO_PASSWORD, "r": r, "name": name, "role": user.rstrip("2"), "secret": None}
-ACCOUNTS["admin@usualplate.test"] = {"pw": DEMO_PASSWORD, "r": "*", "name": "Super admin", "role": "super", "secret": None}
+        role = user.rstrip("2")
+        ACCOUNTS[f"{user}@{domain}"] = {"pw": DEMO_PASSWORD, "r": r, "name": name, "role": role, "secret": None, "active": True,
+                                        "phone": "0300 " + str(1000000 + len(ACCOUNTS) * 137457)[:7], "joined": "2025-0%d-01" % (1 + len(ACCOUNTS) % 9),
+                                        "salary": {"owner": 0, "manager": 90000, "floor": 60000, "waiter": 40000, "cashier": 45000}[role],
+                                        "shift": "Evening" if role in ("waiter", "cashier") else "Full day"}
+ACCOUNTS["admin@usualplate.test"] = {"pw": DEMO_PASSWORD, "r": "*", "name": "Super admin", "role": "super", "secret": None, "active": True}
+ROLES = ("owner", "manager", "floor", "waiter", "cashier")
+SHIFTS = ("Morning", "Evening", "Night", "Full day")
+HR_FIELDS = ("name", "role", "phone", "joined", "salary", "shift", "active")
 tickets = {}  # half-done sign-ins waiting for the authenticator code
 
 
@@ -63,8 +70,8 @@ def code_ok(secret, code):
 
 # What each role may do on the POS. The page hides what a role can't do; the server refuses it.
 CAN = {
-    "owner": {"floor", "assign", "order", "send", "modify", "cancel", "checkout", "discount", "refund", "history", "dashboard", "closing", "settings"},
-    "manager": {"floor", "assign", "order", "send", "modify", "cancel", "checkout", "discount", "refund", "history", "dashboard", "closing"},
+    "owner": {"floor", "assign", "order", "send", "modify", "cancel", "checkout", "discount", "refund", "history", "dashboard", "closing", "settings", "menu", "hr"},
+    "manager": {"floor", "assign", "order", "send", "modify", "cancel", "checkout", "discount", "refund", "history", "dashboard", "closing", "menu", "hr"},
     "floor": {"floor", "assign", "order", "send", "modify", "cancel", "history"},
     "waiter": {"floor", "order", "send", "modify"},
     "cashier": {"floor", "checkout", "discount", "history", "closing"},
@@ -123,7 +130,108 @@ def check(old, new, who):
         return err
     if new.get("pos") != old.get("pos") and (err := need("settings")):
         return err
+    if new.get("menu") != old.get("menu"):
+        if err := need("menu"):
+            return "Your role can't change the menu"
+        if err := menu_problem(new.get("menu")):
+            return err
+    if new.get("attendance") != old.get("attendance") and need("hr"):
+        return "Your role can't change attendance"
     return None
+
+
+def menu_problem(m):
+    """Why a menu is not acceptable, or None."""
+    try:
+        cats, dishes = m["cats"], m["dishes"]
+        assert isinstance(cats, list) and all(isinstance(c, str) and c.strip() for c in cats)
+        ids = set()
+        for d in dishes:
+            assert d["id"] not in ids
+            ids.add(d["id"])
+            if not str(d.get("name", "")).strip():
+                return "Every dish needs a name"
+            if d.get("cat") not in cats:
+                return f"{d['name']}: pick a category from the menu"
+            if not d.get("sizes") or any(not str(z.get("l", "")).strip() or not isinstance(z.get("p"), (int, float)) or not 0 < z["p"] <= 1_000_000 for z in d["sizes"]):
+                return f"{d['name']}: every size needs a name and a price above Rs 0"
+    except (AssertionError, KeyError, TypeError):
+        return "The menu is not in the right shape"
+    return None
+
+
+def hr_view(email, a):
+    return {"email": email, **{k: a.get(k) for k in HR_FIELDS}, "authenticator": bool(a.get("secret"))}
+
+
+def hr_change(who, r, op, email, f):
+    """Apply one HR change for restaurant r. Returns (status, body)."""
+    me = who["role"]
+    if me not in ("owner", "manager", "super"):
+        return 403, {"error": "Your role can't manage staff"}
+    if me != "super" and who["r"] != r:
+        return 403, {"error": "You are signed in to another restaurant"}
+    acc = ACCOUNTS.get(email)
+    if op != "add" and (not acc or acc["r"] != r):
+        return 404, {"error": "No such staff member here"}
+    # A manager looks after the team; only the owner (or UsualPlate) can touch owners and managers.
+    guarded = ("owner", "manager")
+    if me == "manager" and ((acc and acc["role"] in guarded) or f.get("role") in guarded):
+        return 403, {"error": "Only the owner can add or change owners and managers"}
+    if acc and email == who.get("email") and (op == "remove" or f.get("active") is False or f.get("role", acc["role"]) != acc["role"]):
+        return 403, {"error": "You can't remove, switch off or change the role of your own account"}
+    clean = {}
+    for k in HR_FIELDS:
+        if k not in f:
+            continue
+        v = f[k]
+        if k == "name":
+            v = str(v).strip()[:40]
+            if not v:
+                return 400, {"error": "Name is needed"}
+        elif k == "role" and v not in ROLES:
+            return 400, {"error": "Pick a role"}
+        elif k == "shift" and v not in SHIFTS:
+            return 400, {"error": "Pick a shift"}
+        elif k == "phone":
+            v = str(v).replace(" ", "").replace("-", "")
+            if v and not (v.startswith("03") and len(v) == 11 and v.isdigit()):
+                return 400, {"error": "Phone should look like 0300 1234567"}
+            v = v and v[:4] + " " + v[4:]
+        elif k == "salary":
+            if not isinstance(v, (int, float)) or not 0 <= v <= 10_000_000:
+                return 400, {"error": "Salary should be a number of rupees"}
+            v = int(v)
+        elif k == "joined":
+            v = str(v)[:10]
+        elif k == "active":
+            v = bool(v)
+        clean[k] = v
+    if op == "add":
+        email = str(email).strip().lower()
+        if "@" not in email or "." not in email.split("@")[-1] or " " in email:
+            return 400, {"error": "Enter a valid email"}
+        if email in ACCOUNTS:
+            return 409, {"error": "Someone already uses this email"}
+        if "name" not in clean or "role" not in clean:
+            return 400, {"error": "Name and role are needed"}
+        ACCOUNTS[email] = {"pw": DEMO_PASSWORD, "r": r, "secret": None, "active": True, "phone": "", "joined": time.strftime("%Y-%m-%d"), "salary": 0, "shift": "Full day", **clean}
+        return 200, hr_view(email, ACCOUNTS[email])
+    if op == "update":
+        acc.update(clean)
+        for sess in sessions.values():
+            if sess.get("email") == email:
+                sess.update(name=acc["name"], role=acc["role"])
+    elif op == "remove":
+        del ACCOUNTS[email]
+    elif op == "reset2fa":
+        acc["secret"] = None
+    else:
+        return 400, {"error": "Unknown change"}
+    if op == "remove" or not ACCOUNTS[email]["active"] or op == "reset2fa":  # sign them out
+        for k in [k for k, sess in sessions.items() if sess.get("email") == email]:
+            del sessions[k]
+    return 200, {"ok": True}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -170,7 +278,13 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(200, [{"id": k, "name": v["name"], "pos": v["pos"]} for k, v in RESTAURANTS.items()])
         if u.path == "/api/staff":  # public: who works there (no PINs)
             r = (q.get("r") or ["kkk"])[0]
-            return self._json(200, [{"name": a["name"], "role": a["role"]} for a in ACCOUNTS.values() if a["r"] == r])
+            return self._json(200, [{"name": a["name"], "role": a["role"]} for a in ACCOUNTS.values() if a["r"] == r and a.get("active", True)])
+        if u.path == "/api/hr":  # staff records: owner/manager of that restaurant, or super admin
+            r = (q.get("r") or [""])[0]
+            if not who or who["role"] not in ("owner", "manager", "super") or who["r"] not in ("*", r):
+                return self._json(403, {"error": "Your role can't see staff records"})
+            with lock:
+                return self._json(200, [hr_view(e, a) for e, a in ACCOUNTS.items() if a["r"] == r])
         if u.path == "/api/admin":
             if not who or who["role"] != "super":
                 return self._json(403, {"error": "Super admin only"})
@@ -190,6 +304,8 @@ class Handler(SimpleHTTPRequestHandler):
             acc = ACCOUNTS.get(email)
             if not acc or not hmac.compare_digest(acc["pw"], str(body.get("password", ""))):
                 return self._json(401, {"error": "Wrong email or password"})
+            if not acc.get("active", True):
+                return self._json(403, {"error": "This account is switched off. Ask your manager."})
             if acc["r"] != "*" and not RESTAURANTS[acc["r"]]["pos"]:
                 return self._json(403, {"error": "POS access is switched off for this restaurant. Contact UsualPlate."})
             t = secrets.token_urlsafe(16)
@@ -225,6 +341,15 @@ class Handler(SimpleHTTPRequestHandler):
                 t["v"] += 1
                 t["db"] = body.get("db")
                 return self._json(200, {"v": t["v"]})
+        if u.path == "/api/hr":
+            if not who:
+                return self._json(401, {"error": "Signed out. Please sign in again."})
+            r = body.get("r")
+            if r not in RESTAURANTS:
+                return self._json(404, {"error": "No such restaurant"})
+            with lock:
+                code, out = hr_change(who, r, body.get("op"), str(body.get("email", "")).strip().lower(), body.get("fields") or {})
+            return self._json(code, out)
         if u.path == "/api/admin/pos":
             if not who or who["role"] != "super":
                 return self._json(403, {"error": "Super admin only"})
@@ -245,8 +370,6 @@ class Handler(SimpleHTTPRequestHandler):
         who = self._who()
         if self.headers.get("X-Token") and not who:
             return self._json(401, {"error": "Signed out. Please sign in again."})
-        if who and who["role"] == "super":
-            return self._json(403, {"error": "Super admin can only view restaurant data"})
         r, err = self._tenant(parse_qs(u.query), who)
         if err:
             return self._json(err[0], {"error": err[1]})
@@ -262,7 +385,14 @@ class Handler(SimpleHTTPRequestHandler):
             # Compare-and-set: refuse a write made from an out-of-date copy.
             if base != t["v"]:
                 return self._json(409, t)
-            if why := check(t["db"], db, who):
+            if who and who["role"] == "super":
+                # UsualPlate looks after menus and staff attendance; orders and money stay the restaurant's.
+                old = t["db"] or {}
+                if any(db.get(k) != old.get(k) for k in set(db) | set(old) if k not in ("menu", "attendance", "log")):
+                    return self._json(403, {"error": "Super admin can change only the menu and attendance"})
+                if db.get("menu") != old.get("menu") and (why := menu_problem(db.get("menu"))):
+                    return self._json(403, {"error": why})
+            elif why := check(t["db"], db, who):
                 return self._json(403, {"error": why})
             t["v"] += 1
             t["db"] = db

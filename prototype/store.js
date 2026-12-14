@@ -48,7 +48,20 @@ function seedDB() {
 function posSeed(now, paidToday, scale = 1) {
   const day = 24 * 60 * MIN;
   const days = [6, 5, 4, 3, 2, 1].map((d, i) => ({ at: now - d * day, sales: Math.round([48210, 52990, 39870, 61240, 70310, 66480][i] * scale), orders: Math.round([14, 16, 12, 18, 21, 19][i] * scale), cash: 0.45 }));
-  return { days, invNo: 1000 + paidToday, assign: {}, pos: { svc: 5, fee: 150 }, log: [] };
+  // Attendance for the last 6 days, so the HR module has something to show.
+  const staff = RID === 'lgh' ? ['owner', 'manager', 'floor', 'waiter', 'cashier'].map(u => u + '@grillhouse.test')
+    : ['owner', 'manager', 'floor', 'waiter', 'waiter2', 'cashier'].map(u => u + '@khyber.test');
+  const attendance = {};
+  [6, 5, 4, 3, 2, 1].forEach(d => {
+    const t = new Date(now - d * day); t.setHours(0, 0, 0, 0); const key = dayKey(t);
+    attendance[key] = {};
+    staff.forEach((e, i) => {
+      const off = (d + i) % 7 === 0; // one day off a week each
+      const late = (d * 3 + i) % 5 === 0;
+      attendance[key][e] = off ? { status: 'off' } : { status: 'present', in: +t + (late ? 12.4 : 11.9) * 3600e3 + i * 6e4, out: +t + 23.5 * 3600e3 };
+    });
+  });
+  return { days, invNo: 1000 + paidToday, assign: {}, pos: { svc: 5, fee: 150 }, log: [], attendance };
 }
 // A second demo restaurant, so each restaurant's data can be seen to stay apart.
 function seedOther(now) {
@@ -58,7 +71,11 @@ function seedOther(now) {
     { id: 302, table: 4, src: 'QR', at: now - 4 * MIN, status: 'new', items: [it('ck', 'Omar', 'Half'), it('rt', 'Omar', 'Regular', 2)] },
   ];
   const paid = [[2150, 'cash'], [4380, 'card'], [1760, 'card']].map(([food, method], i) => ({ id: 1 + i, food, method, tax: r2(food * TAX[method]), at: now - (3 - i) * 40 * MIN }));
-  return { orders, paid, calls: [], reviews: [], members: [], nextId: 400, ...posSeed(now, paid.length, 0.6), assign: { 1: 'Danish', 2: 'Danish', 3: 'Danish', 4: 'Danish', 5: 'Danish', 6: 'Danish' } };
+  // Lahore Grill House has its own, smaller menu (no house specials or sweets) at its own prices.
+  const dishes = JSON.parse(JSON.stringify(MENU_DEFAULT)).filter(d => !['House specials', 'Meetha'].includes(d.cat));
+  dishes.forEach(d => d.sizes.forEach(s => { s.p = Math.round(s.p * 1.05 / 10) * 10 - 1; }));
+  const menu = { cats: [...new Set(dishes.map(d => d.cat))], dishes };
+  return { orders, paid, calls: [], reviews: [], members: [], nextId: 400, menu, ...posSeed(now, paid.length, 0.6), assign: { 1: 'Danish', 2: 'Danish', 3: 'Danish', 4: 'Danish', 5: 'Danish', 6: 'Danish' } };
 }
 /* With server.py running, every device shares one copy of the orders (phone -> kitchen TV -> POS).
    Without it (plain file or claude.ai link), orders stay in this browser's localStorage. */
@@ -77,22 +94,22 @@ function loadDB() {
   if (API) {
     try { const r = sync('GET').data; VER = r.v; DB = r.db; } catch { }
     if (!DB || !DB.orders) { DB = seedDB(); saveDB(); }
-    return DB;
+    applyMenu(DB); return DB;
   }
   try { DB = JSON.parse(localStorage.getItem(STORE_KEY)); } catch { DB = null; }
   if (!DB || !DB.orders) { DB = seedDB(); saveDB(); }
-  return DB;
+  applyMenu(DB); return DB;
 }
 function saveDB() {
   if (API) {
     try {
       const r = sync('PUT', { base: VER, db: DB });
       if (r.status === 200) VER = r.data.v;
-      else if (r.status === 409) { VER = r.data.v; DB = r.data.db; listeners.forEach(f => f()); return false; } // someone else saved first
-      else if (r.status === 401 || r.status === 403) { DENIED = r.data?.error || 'Not allowed'; loadDB(); listeners.forEach(f => f()); return 'denied'; } // the server refused this role's change
+      else if (r.status === 409) { VER = r.data.v; DB = r.data.db; notify(); return false; } // someone else saved first
+      else if (r.status === 401 || r.status === 403) { DENIED = r.data?.error || 'Not allowed'; loadDB(); notify(); return 'denied'; } // the server refused this role's change
     } catch { }
   } else { try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch { } }
-  listeners.forEach(f => f());
+  notify();
   return true;
 }
 // Load, change, save; if another device saved in between, redo the change on their copy.
@@ -101,14 +118,15 @@ function mutate(fn) {
   for (let i = 0; i < 4; i++) { loadDB(); const out = fn(DB); const ok = saveDB(); if (ok === 'denied') { (window.onDenied || alert)(DENIED); return undefined; } if (ok !== false) return out; }
 }
 function onDB(f) { listeners.push(f); }
+function notify() { applyMenu(DB); listeners.forEach(f => f()); }
 function resetDB() {
   DB = seedDB();
-  if (API) { const x = new XMLHttpRequest(); x.open('POST', 'api/reset?r=' + encodeURIComponent(RID), false); x.setRequestHeader('Content-Type', 'application/json'); if (SESSION) x.setRequestHeader('X-Token', SESSION.token); x.send(JSON.stringify({ db: DB })); try { VER = JSON.parse(x.responseText).v; } catch { } listeners.forEach(f => f()); }
+  if (API) { const x = new XMLHttpRequest(); x.open('POST', 'api/reset?r=' + encodeURIComponent(RID), false); x.setRequestHeader('Content-Type', 'application/json'); if (SESSION) x.setRequestHeader('X-Token', SESSION.token); x.send(JSON.stringify({ db: DB })); try { VER = JSON.parse(x.responseText).v; } catch { } notify(); }
   else saveDB();
 }
-addEventListener('storage', e => { if (!API && e.key === STORE_KEY) { loadDB(); listeners.forEach(f => f()); } });
+addEventListener('storage', e => { if (!API && e.key === STORE_KEY) { loadDB(); notify(); } });
 if (API) setInterval(async () => {
-  try { const r = await (await fetch(API, { cache: 'no-store', headers: SESSION ? { 'X-Token': SESSION.token } : {} })).json(); if (r.v !== VER && r.db) { VER = r.v; DB = r.db; listeners.forEach(f => f()); } } catch { }
+  try { const r = await (await fetch(API, { cache: 'no-store', headers: SESSION ? { 'X-Token': SESSION.token } : {} })).json(); if (r.v !== VER && r.db) { VER = r.v; DB = r.db; notify(); } } catch { }
 }, 1500);
 
 function pushOrder(table, src, items) {

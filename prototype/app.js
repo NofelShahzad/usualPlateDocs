@@ -365,7 +365,16 @@ function startTimer() { clearInterval(timer); timer = setInterval(() => { if (S.
   S.screen = to; if (q.get('pay') === 'card') S.pay = 'card'; if (q.get('split') === 'equal') S.split = 'equal';
 })();
 try { const th = localStorage.getItem('up-theme'); if (th) document.documentElement.dataset.skin = th; } catch { }
-onDB(() => { gameEvents(); if (['status', 'home', 'games', 'ttt'].includes(S.screen) && !$('#sheet').classList.contains('show')) render(); });
+// A tone (and a buzz on phones) when the kitchen moves this table's order along.
+const SEEN_ST = {}; const ST_MSG = { cooking: 'Your order is being cooked 🔥', ready: 'Your food is ready 🍽', served: 'Food served. Enjoy!' };
+function statusTone(first) {
+  DB.orders.filter(o => o.table === TABLE && o.src === 'QR').forEach(o => {
+    if (!first && SEEN_ST[o.id] && SEEN_ST[o.id] !== o.status && ST_MSG[o.status]) { Sound.play('status'); try { navigator.vibrate?.([120, 60, 120]); } catch { } toast(ST_MSG[o.status]); }
+    SEEN_ST[o.id] = o.status;
+  });
+}
+statusTone(true);
+onDB(() => { statusTone(); gameEvents(); if (['status', 'home', 'games', 'ttt'].includes(S.screen) && !$('#sheet').classList.contains('show')) render(); });
 $('.table-chip').textContent = 'Table ' + TABLE;
 gameEvents(); // remember invites already open, so only new ones pop up
 render();

@@ -9,8 +9,8 @@
   const ROLE_NAME = { owner: 'Owner', manager: 'Manager', floor: 'Floor manager', waiter: 'Waiter', cashier: 'Cashier' };
   // Same rules as the server's CAN table: the page hides what a role can't do, the server refuses it.
   const CAN = {
-    owner: ['floor', 'assign', 'order', 'send', 'modify', 'cancel', 'checkout', 'discount', 'refund', 'history', 'dashboard', 'closing', 'settings'],
-    manager: ['floor', 'assign', 'order', 'send', 'modify', 'cancel', 'checkout', 'discount', 'refund', 'history', 'dashboard', 'closing'],
+    owner: ['floor', 'assign', 'order', 'send', 'modify', 'cancel', 'checkout', 'discount', 'refund', 'history', 'dashboard', 'closing', 'settings', 'menu', 'hr'],
+    manager: ['floor', 'assign', 'order', 'send', 'modify', 'cancel', 'checkout', 'discount', 'refund', 'history', 'dashboard', 'closing', 'menu', 'hr'],
     floor: ['floor', 'assign', 'order', 'send', 'modify', 'cancel', 'history'],
     waiter: ['floor', 'order', 'send', 'modify'],
     cashier: ['floor', 'checkout', 'discount', 'history', 'closing'],
@@ -274,18 +274,18 @@
 
   /* ---------- order history ---------- */
   function history() {
-    const f = P.hist, today = startOfDay();
-    const rows = DB.orders.filter(o => (o.at || 0) >= today - 864e5 && (o.status !== 'draft' || o.items.length))
+    const f = P.hist;
+    const rows = DB.orders.filter(o => DateF.ok(o.at || 0) && (o.status !== 'draft' || o.items.length))
       .filter(o => f === 'all' || (f === 'open' ? isOpen(o) : f === 'refunded' ? DB.paid.some(p => p.refund && p.orderIds?.includes(o.id)) : o.status === f)).sort((a, b) => b.at - a.at);
     const pOf = o => DB.paid.find(p => p.orderIds?.includes(o.id));
-    return `<div class="report stack">
+    return `<div class="report stack">${DateF.html()}
       <div class="chips">${[['all', 'All'], ['open', 'Open'], ['paid', 'Completed'], ['cancelled', 'Cancelled'], ['refunded', 'Refunded']].map(([k, l]) => `<button class="chip" aria-pressed="${f === k}" data-act="hist" data-v="${k}">${l}</button>`).join('')}</div>
       <div class="card">${rows.map(o => { const p = pOf(o); return `<div class="line"><div class="grow"><b>#${o.id} · ${tLabel(o, 1)} · ${ST[o.status]}${p?.refund ? ' · refunded' : ''}</b>
-        <span class="mods">${hhmm(o.at)} · ${o.src}${o.by ? ' · ' + esc(o.by) : ''} · ${o.items.reduce((a, i) => a + i.qty, 0)} items${o.cancel ? ' · cancelled: ' + esc(o.cancel.reason) + ' (' + esc(o.cancel.by) + ')' : ''}${p ? ` · INV-${p.inv} ${tendersOf(p).map(t => PAY_LABEL[t.method]).join(' + ')}` : ''}</span>
+        <span class="mods">${dt(o.at)} · ${o.src}${o.by ? ' · ' + esc(o.by) : ''} · ${o.items.reduce((a, i) => a + i.qty, 0)} items${o.cancel ? ' · cancelled: ' + esc(o.cancel.reason) + ' (' + esc(o.cancel.by) + ')' : ''}${p ? ` · INV-${p.inv} ${tendersOf(p).map(t => PAY_LABEL[t.method]).join(' + ')}` : ''}</span>
         <div class="row" style="gap:12px;margin-top:4px">${p && p.inv ? `<button class="link" data-act="receipt" data-v="${p.id}">Receipt</button>` : ''}${p && !p.refund && can('refund') ? `<button class="link" data-act="refund" data-v="${p.id}">Refund</button>` : ''}
         ${isOpen(o) && can('cancel') ? `<button class="link" data-act="cancelone" data-v="${o.id}">Cancel</button>` : ''}</div></div>
         <span class="price">${rs(p ? netOf(p) : lineSum(o.items), p ? 1 : 0)}</span></div>`; }).join('') || '<p class="muted">No orders here.</p>'}</div>
-      <p class="small muted">Shows orders from today and yesterday. Earlier days are in the dashboard totals.</p></div>`;
+      <p class="small muted">${rows.length} orders in these dates. Days before the demo started are in the dashboard totals.</p></div>`;
   }
   function reasonSheet(kind, id) {
     const p = kind === 'refund' ? DB.paid.find(x => x.id === id) : null;
@@ -316,9 +316,9 @@
     return `<div class="report stack">
       <div class="card"><h3>Charges</h3><div class="prices" style="margin-top:10px"><label><span>Service charge, dine-in %</span><input class="input" type="number" min="0" max="20" step="0.5" value="${st.svc}" data-act="set" data-k="svc"></label>
         <label><span>Delivery fee, Rs</span><input class="input" type="number" min="0" max="2000" step="10" value="${st.fee}" data-act="set" data-k="fee"></label></div>
-        <p class="small muted" style="margin:10px 0 0">Tax rates and menu prices are set in the <a href="manager.html?r=${RID}">Manager</a> screen, so there is one place for them.</p></div>
-      <div class="card"><h3>Who can do what</h3><div class="perm">${['Take orders', 'Send to kitchen', 'Assign tables', 'Cancel or void', 'Take payment', 'Give discount', 'Refund', 'Dashboard', 'Cash closing', 'Settings'].map((l, i) => {
-        const k = ['order', 'send', 'assign', 'cancel', 'checkout', 'discount', 'refund', 'dashboard', 'closing', 'settings'][i];
+        <p class="small muted" style="margin:10px 0 0">Dishes and prices are in the Menu module. Tax rates are set in the <a href="manager.html?r=${RID}">Manager</a> screen.</p></div>
+      <div class="card"><h3>Who can do what</h3><div class="perm">${['Take orders', 'Send to kitchen', 'Assign tables', 'Cancel or void', 'Take payment', 'Give discount', 'Refund', 'Dashboard', 'Cash closing', 'Menu', 'Staff & HR', 'Settings'].map((l, i) => {
+        const k = ['order', 'send', 'assign', 'cancel', 'checkout', 'discount', 'refund', 'dashboard', 'closing', 'menu', 'hr', 'settings'][i];
         return `<div class="prow"><span>${l}</span>${Object.keys(CAN).map(r => `<span title="${ROLE_NAME[r]}">${CAN[r].includes(k) ? (k === 'discount' ? DISC_LIMIT[r] + '%' : '✓') : '–'}</span>`).join('')}</div>`;
       }).join('')}<div class="prow head"><span></span>${Object.keys(CAN).map(r => `<span>${ROLE_NAME[r]}</span>`).join('')}</div></div>
       <p class="small muted" style="margin:10px 0 0">Waiters work only on the tables a floor manager assigns them.</p></div>
@@ -335,7 +335,7 @@
 
   /* ---------- page ---------- */
   const VIEWS = [['floor', 'Dine-in floor', 'floor', '▦'], ['counter', 'Takeaway & delivery', 'floor', '⇡'], ['history', 'Orders', 'history', '☰'],
-    ['dashboard', 'Dashboard', 'dashboard', '▤'], ['closing', 'Cash closing', 'closing', '₨'], ['settings', 'Settings', 'settings', '⚙']];
+    ['dashboard', 'Dashboard', 'dashboard', '▤'], ['closing', 'Cash closing', 'closing', '₨'], ['menu', 'Menu', 'menu', '▧'], ['hr', 'Staff & HR', 'hr', '☺'], ['settings', 'Settings', 'settings', '⚙']];
   function render() {
     Portal.out(!ME);
     if (!ME) { login(); return; }
@@ -348,11 +348,20 @@
     $('#views').innerHTML = `<span class="sec">Service</span>${work.map(btn).join('')}${manage.length ? `<span class="sec">Manage</span>${manage.map(btn).join('')}` : ''}`;
     Portal.me(ME.name, ROLE_NAME[ME.role], ME.email);
     Portal.title(VIEWS.find(v => v[0] === P.view)[1], `Signed in as ${ROLE_NAME[ME.role]}`);
-    const y = scrollY;
-    $('#main').innerHTML = P.view === 'floor' ? `<div class="pos">${floor()}${panel()}</div>` : P.view === 'counter' ? `<div class="pos">${counter()}${panel()}</div>`
+    Modules.ctx = ctx();
+    const y = scrollY, fo = document.activeElement?.id, sel = fo && document.activeElement.selectionStart;
+    $('#main').innerHTML = P.view === 'menu' ? MenuMod.html(Modules.ctx) : P.view === 'hr' ? HRMod.html(Modules.ctx) : P.view === 'floor' ? `<div class="pos">${floor()}${panel()}</div>` : P.view === 'counter' ? `<div class="pos">${counter()}${panel()}</div>`
       : { history, dashboard, closing, settings: settingsView }[P.view]();
     scrollTo(0, y);
+    const f = fo && document.getElementById(fo); if (f && f.closest('#main')) { f.focus(); try { f.setSelectionRange(sel, sel); } catch { } }
   }
+  // What the shared Menu and HR modules (modules.js) need from this page.
+  const ctx = () => ({
+    rid: RID, who: ME, online: !!API, db: () => DB, toast, sheet: openSheet, close: () => { closeSheet(); render(); }, redraw: render,
+    save: (fn, what) => mutate(db => { const out = fn(db); log(db, what); return out; }),
+    api: (method, url, body) => { const x = new XMLHttpRequest(); x.open(method, url, false); x.setRequestHeader('Content-Type', 'application/json'); x.setRequestHeader('X-Token', ME.token || ''); x.send(body ? JSON.stringify(body) : null); return { status: x.status, data: JSON.parse(x.responseText || 'null') }; },
+    localStaff: DEMO_ACC.filter(x => x[3] === RID).map(([email, name, role]) => ({ email, name, role, active: true })),
+  });
 
   /* ---------- actions ---------- */
   document.addEventListener('click', e => {

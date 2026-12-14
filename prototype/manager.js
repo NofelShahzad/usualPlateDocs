@@ -37,13 +37,13 @@
       <p class="small muted">Demo figures for one month.</p>`;
   }
   function menuTab() {
-    return `<div class="row between" style="flex-wrap:wrap"><h2 style="font-size:28px">Menu</h2><span class="small muted">Changes show on customer phones straight away.</span></div>
+    return `<div class="row between" style="flex-wrap:wrap"><h2 style="font-size:28px">Menu</h2><a class="btn btn-primary" href="pos.html?r=${RID}">Edit in the UsualPlate portal</a></div>
+      <p class="small muted">Dishes, prices and sold-out are now changed by the owner or manager in the portal's Menu module (sign-in needed). This list is read-only.</p>
       <div class="chips" style="margin:12px 0">${CATS.map(c => `<button class="chip" aria-pressed="${M.cat === c}" data-act="cat" data-v="${c}">${c}</button>`).join('')}</div>
       <div class="stack">${MENU.filter(d => d.cat === M.cat).map(d => `<div class="card mrow${d.off ? ' off' : ''}">
         <div class="mimg">${d.img ? `<img class="ph" src="assets/dishes/${d.img}.jpg" alt="">` : `<div class="ph blank">${esc(d.name[0])}</div>`}</div>
-        <div class="mtxt"><b class="wrap">${esc(d.name)}</b><small class="muted">${esc([...(d.allergens || []).map(a => 'contains ' + a), ...(d.tags || [])].join(' · ') || '—')}</small>
-          <div class="prices">${d.sizes.map((s, i) => `<label><span>${esc(s.l)}</span><input class="input" type="number" inputmode="numeric" min="1" value="${s.p}" data-act="price" data-id="${d.id}" data-i="${i}" aria-label="${esc(d.name)} ${esc(s.l)} price"></label>`).join('')}</div></div>
-        <button class="chip${d.off ? ' danger' : ''}" aria-pressed="${!!d.off}" data-act="off" data-id="${d.id}">${d.off ? 'Sold out' : 'Available'}</button></div>`).join('')}</div>`;
+        <div class="mtxt"><b class="wrap">${esc(d.name)}</b><small class="muted">${d.sizes.map(z => `${esc(z.l)} ${rs(z.p)}`).join(' · ')}</small></div>
+        <span class="pill">${d.off ? 'Sold out' : 'Available'}</span></div>`).join('')}</div>`;
   }
   function qrTab() {
     const base = location.href.replace(/[^/]*$/, '') + 'index.html';
@@ -51,11 +51,8 @@
       <div class="qrs">${Array.from({ length: 10 }, (_, i) => i + 1).map(t => `<div class="card qr"><div class="qrbox" data-url="${esc(base + '?table=' + t)}"></div><b>Table ${t}</b><small class="muted">Scan to order</small></div>`).join('')}</div>`;
   }
   function staffTab() {
-    return `<h2 style="font-size:28px">Staff</h2><p class="muted" style="margin:6px 0 14px">Each person logs in with their own PIN. Waiters can't give discounts; only the manager can.</p>
-      <div class="card">${STAFF.map(([n, r]) => `<div class="line"><span class="who" style="margin:0"><span class="av">${esc(initials(n))}</span></span><div class="grow"><b>${esc(n)}</b><span class="mods">${r} · PIN ••••</span></div><span class="pill">${r === 'Manager' ? 'All access' : r === 'Cashier' ? 'POS, bills' : r === 'Kitchen' ? 'Kitchen screen' : 'POS, tables'}</span></div>`).join('')}</div>
-      <form class="card row" id="addstaff" style="margin-top:12px;flex-wrap:wrap"><input class="input" id="sn" placeholder="Name" style="flex:1 1 160px" required maxlength="40">
-        <select class="input" id="sr" style="flex:0 1 140px"><option>Waiter</option><option>Cashier</option><option>Kitchen</option><option>Manager</option></select>
-        <button class="btn btn-primary" style="flex:0 0 auto">Add staff</button></form>`;
+    return `<h2 style="font-size:28px">Staff</h2><p class="muted" style="margin:6px 0 14px">Staff accounts, attendance and payroll are in the portal's Staff & HR module. Everyone signs in with their own email and a Google Authenticator code.</p>
+      <a class="btn btn-primary" href="pos.html?r=${RID}">Open Staff & HR in the portal</a>`;
   }
   function settings() {
     const cur = document.documentElement.dataset.skin || 'desi';
@@ -128,18 +125,12 @@
     if (a === 'rvseen') { mutate(db => { const r = db.reviews.find(x => x.id === +b.dataset.id); if (r) r.seen = true; }); toast('Marked as handled'); }
     if (a === 'tab') { M.tab = v; render(); scrollTo(0, 0); }
     if (a === 'cat') { M.cat = v; render(); }
-    if (a === 'off') { const d = dish(b.dataset.id); d.off = !d.off; dmgr(d.id).off = d.off; saveMgr(mgr); render(); toast(`${d.name}: ${d.off ? 'sold out' : 'available again'}`); }
     if (a === 'skin') { document.documentElement.dataset.skin = v; try { localStorage.setItem('up-theme', v); } catch { } render(); toast('Customer menu look updated'); }
     if (a === 'resetall') { try { localStorage.removeItem(MGR_KEY); } catch { } resetDB(); location.reload(); }
   });
   document.addEventListener('change', e => {
     const t = e.target, val = +t.value;
-    if (t.dataset.act === 'price' && val > 0) { const d = dish(t.dataset.id); d.sizes[+t.dataset.i].p = val; const o = dmgr(d.id); (o.prices ||= [])[+t.dataset.i] = val; saveMgr(mgr); toast(`${d.name} price saved`); }
     if (t.dataset.act === 'tax' && val >= 0 && val <= 30) { TAX[t.dataset.k] = val / 100; mgr.tax = { ...TAX }; saveMgr(mgr); toast('Tax rate saved'); }
-  });
-  document.addEventListener('submit', e => {
-    e.preventDefault(); const n = $('#sn').value.trim(); if (!n) return;
-    STAFF.push([n, $('#sr').value]); render(); toast(`${n} added as ${$("#sr").value}`);
   });
   soundButton($('#sound'));
   onDB(() => { callStrip(); const f = { today, waiter: waiterTab, reviews: reviewsTab, rewards: rewardsTab }[M.tab]; if (f) { const y = scrollY; $('#main').innerHTML = f(); scrollTo(0, y); } });
