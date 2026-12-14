@@ -168,3 +168,78 @@ select.input{appearance:auto}
 .adm-card .sum{font-size:14px}
 .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;background:var(--soft);color:var(--soft-text)}
 .badge.off{background:var(--warn-bg);color:var(--warn-text)}
+
+/* ---------- UsualPlate staff portal (POS and super admin): sidebar dashboard, built for desktop, works on phones ---------- */
+body.portal{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100dvh}
+.side{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;gap:18px;padding:18px 14px;background:var(--primary);color:var(--on-primary);overflow:auto;z-index:40}
+.side .brand{display:flex;align-items:center;gap:10px;padding:2px 6px;flex:0 0 auto}
+.brand .logo{background:var(--on-primary);color:var(--primary)}
+.brand b{font:800 20px "Bricolage Grotesque",sans-serif;letter-spacing:-.01em}
+.brand small{display:block;font-size:12px;opacity:.75;font-weight:600}
+.snav{display:flex;flex-direction:column;gap:2px}
+.snav .sec{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.6;padding:12px 10px 4px}
+.snav button,.snav a{display:flex;align-items:center;gap:10px;min-height:42px;padding:8px 12px;border-radius:10px;color:inherit;text-decoration:none;font-weight:600;font-size:14.5px;text-align:left;width:100%}
+.snav button:hover,.snav a:hover{background:color-mix(in srgb,var(--on-primary) 10%,transparent)}
+.snav [aria-pressed="true"],.snav [aria-current="page"]{background:color-mix(in srgb,var(--on-primary) 18%,transparent)}
+.snav .ic{width:20px;text-align:center;opacity:.85;flex-shrink:0}
+.snav .num{margin-left:auto;font-size:12px;font-weight:800;min-width:22px;padding:1px 7px;border-radius:11px;background:var(--accent);color:var(--on-accent);text-align:center}
+.sfoot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.me{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--on-primary) 10%,transparent)}
+.me .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:var(--on-primary);color:var(--primary);font-weight:800}
+.me div{min-width:0;flex:1}
+.me b,.me small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me small{font-size:12px;opacity:.75}
+.me button{min-height:36px;padding:4px 10px;border-radius:10px;font-weight:700;font-size:13px;background:color-mix(in srgb,var(--on-primary) 14%,transparent);color:inherit}
+.demo-links{font-size:13px;opacity:.85}
+.demo-links summary{cursor:pointer;padding:6px 10px;border-radius:8px}
+.demo-links nav{display:flex;flex-wrap:wrap;gap:2px 10px;padding:4px 10px}
+.demo-links a{color:inherit}
+.pmain{min-width:0;display:flex;flex-direction:column}
+.ptop{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 24px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.ptop h1{font-size:22px}
+.ptop .sp{flex:1}
+.ptop .ctx{font-size:13px;color:var(--muted);font-weight:600}
+.menu-btn{display:none}
+body.portal .panel{top:76px;max-height:calc(100dvh - 92px)}
+body.portal .pos{max-width:1400px;padding:20px 24px}
+body.portal .report{padding:20px 24px}
+.side-scrim{display:none}
+/* signed out: only the sign-in card */
+body.portal.out{display:block}
+body.portal.out .side,body.portal.out .ptop,body.portal.out .side-scrim{display:none}
+body.portal.out .login{min-height:100dvh;background:linear-gradient(160deg,var(--soft),var(--bg) 55%)}
+.auth{max-width:420px!important;padding:28px!important}
+.auth h2{font-size:24px}
+.auth-brand{display:flex;align-items:center;gap:10px}
+.auth-brand b{font:800 22px "Bricolage Grotesque",sans-serif}
+.auth-err{color:var(--accent);margin:0;min-height:1em}
+.auth-steps{margin:0;padding-left:20px;display:grid;gap:4px}
+.qrbig{width:200px;height:200px;margin:4px auto;padding:6px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.qrbig svg{display:block;width:100%;height:100%}
+.setup-key{font-size:13px;letter-spacing:.04em;word-break:break-all;background:var(--surface2);padding:2px 6px;border-radius:6px}
+.otp{font-size:26px;letter-spacing:.35em;text-align:center}
+.demo-acc{display:grid;gap:4px;font-size:13px}
+.demo-acc button{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:9px;background:var(--surface2);text-align:left;font-size:13px}
+.demo-acc button:hover{background:var(--soft)}
+.demo-acc code{font-size:12px;overflow-wrap:anywhere}
+.ov-table{width:100%;border-collapse:collapse;font-size:14px}
+.ov-table th,.ov-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.ov-table th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.ov-table td.n,.ov-table th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tscroll{overflow-x:auto}
+@media (max-width:1024px){
+  body.portal{display:block}
+  .side{position:fixed;left:0;top:0;bottom:0;width:272px;height:auto;transform:translateX(-100%);transition:transform .2s ease;box-shadow:var(--shadow)}
+  body.menu-open .side{transform:none}
+  body.menu-open .side-scrim{display:block;position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.4)}
+  .menu-btn{display:inline-grid}
+  .ptop{padding:8px 14px;min-height:56px}
+  .ptop h1{font-size:19px}
+  body.portal .pos,body.portal .report{padding:14px}
+}
+@media (max-width:520px){.ptop .ctx{display:none}.auth{padding:20px!important}}
+.menu-btn{width:42px;height:42px;place-items:center;border-radius:10px;background:var(--surface2);color:var(--text);font-size:20px}
+body.portal .report.wide{max-width:1400px}
+body.portal .kpis{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+body.portal .kpi b{font-size:clamp(20px,1.9vw,28px);display:block;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:520px){body.portal .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}

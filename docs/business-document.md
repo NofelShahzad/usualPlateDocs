@@ -64,7 +64,16 @@ Prototype mein POS ab is tarah chalta hai. Yeh sirf demo hai, asal development b
 
 **Har restaurant ka data alag.** Har restaurant ke orders, payments aur reports alag rakhe jate hain. Demo mein do restaurants hain: Khyber Koyla Karahi aur Lahore Grill House. Server ek restaurant ke staff ko doosre restaurant ka data na dikhata hai na badalne deta hai. Pehle har phone par wahi 5 orders is liye aate the ke server mein sirf ek mushtarka data tha aur kisi restaurant ki pehchan nahi thi.
 
-**Login aur roles.** Staff 4 hindson ke PIN se login karta hai. Har role ko sirf apne kaam nazar aate hain, aur server bhi baqi kaam rok deta hai.
+**Portal.** POS aur super admin dono UsualPlate ke dashboard portal hain. Yeh asal mein desktop ya laptop par chalne ke liye bane hain: baayein taraf menu, aur beech mein kaam ki screen. Mobile par bhi theek chalte hain, aur wahan menu ek button ke peeche chala jata hai. Portal par upar sirf product ka naam "UsualPlate" aata hai, kisi restaurant ka nahi. Restaurant ka naam sirf us ki printed receipt par chhapta hai.
+
+**Login.** Restaurant ka staff apni email aur password se login karta hai. Us ke baad Google Authenticator ka 6 hindson wala code mangta hai (two-step sign-in):
+
+- Pehli dafa login par screen par QR code aata hai. Staff Google Authenticator app mein "Scan a QR code" se use scan karta hai. Agar scan na ho sake to wahin likhi hui setup key app mein type kar sakta hai.
+- Us ke baad har login par app mein jo code chal raha ho, woh dalna hota hai. Code har 30 second baad badalta hai.
+- Login se hi pata chalta hai ke banda kis restaurant ka hai aur us ka role kya hai, is liye restaurant chunne ki zaroorat nahi.
+- Demo mein QR wale step ko "Skip for this demo" se chhoda ja sakta hai. Asal product mein yeh option nahi hoga.
+
+**Roles.** Har role ko sirf apne kaam nazar aate hain, aur server bhi baqi kaam rok deta hai.
 
 | Role | Kya kar sakta hai |
 | --- | --- |

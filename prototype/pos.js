@@ -1,4 +1,5 @@
-/* POS demo: staff sign in with a PIN, and each role sees only what it may do.
+/* UsualPlate POS portal: staff sign in with email, password and a Google Authenticator code,
+   and each role sees only what it may do.
    Dine-in floor, takeaway and delivery, order building with sizes, add-ons and notes,
    kitchen hand-off, checkout with discounts, service charge, tax and split payments,
    receipts, order history with cancellations and refunds, dashboard and cash closing. */
@@ -16,14 +17,15 @@
   };
   const DISC_LIMIT = { owner: 100, manager: 25, cashier: 10 };
   const can = p => !!ME && CAN[ME.role].includes(p);
-  // Demo staff, for sign-in when the page runs without the demo server (claude.ai link).
-  const LOCAL_STAFF = { kkk: [['1111', 'Nofel', 'owner'], ['2222', 'Ahmad', 'manager'], ['3333', 'Haziq', 'floor'], ['4444', 'Imran', 'waiter'], ['4445', 'Saad', 'waiter'], ['5555', 'Kashif', 'cashier']],
-    lgh: [['1111', 'Zara', 'owner'], ['2222', 'Faisal', 'manager'], ['3333', 'Rabia', 'floor'], ['4444', 'Danish', 'waiter'], ['5555', 'Asma', 'cashier']] };
-  const LOCAL_REST = [{ id: 'kkk', name: 'Khyber Koyla Karahi' }, { id: 'lgh', name: 'Lahore Grill House' }];
+  // Demo accounts (password demo1234). Without the demo server (claude.ai link) sign-in is checked here, without the code step.
+  const DEMO_ACC = [['owner@khyber.test', 'Nofel', 'owner', 'kkk'], ['manager@khyber.test', 'Ahmad', 'manager', 'kkk'], ['floor@khyber.test', 'Haziq', 'floor', 'kkk'],
+    ['waiter@khyber.test', 'Imran', 'waiter', 'kkk'], ['waiter2@khyber.test', 'Saad', 'waiter', 'kkk'], ['cashier@khyber.test', 'Kashif', 'cashier', 'kkk'],
+    ['owner@grillhouse.test', 'Zara', 'owner', 'lgh'], ['manager@grillhouse.test', 'Faisal', 'manager', 'lgh'], ['floor@grillhouse.test', 'Rabia', 'floor', 'lgh'],
+    ['waiter@grillhouse.test', 'Danish', 'waiter', 'lgh'], ['cashier@grillhouse.test', 'Asma', 'cashier', 'lgh']];
   const getJSON = url => { try { const x = new XMLHttpRequest(); x.open('GET', url, false); x.send(); return x.status === 200 ? JSON.parse(x.responseText) : null; } catch { return null; } };
-  const REST = (API && getJSON('api/restaurants')) || LOCAL_REST;
-  const restName = REST.find(r => r.id === RID)?.name || 'Restaurant';
-  const STAFF_NAMES = (API && getJSON('api/staff?r=' + RID)) || (LOCAL_STAFF[RID] || []).map(([, name, role]) => ({ name, role }));
+  // The restaurant's own name appears only on its printed receipts; the portal itself is UsualPlate.
+  const restName = ((API && getJSON('api/restaurants')) || [{ id: 'kkk', name: 'Khyber Koyla Karahi' }, { id: 'lgh', name: 'Lahore Grill House' }]).find(r => r.id === RID)?.name || 'Restaurant';
+  const STAFF_NAMES = (API && getJSON('api/staff?r=' + RID)) || DEMO_ACC.filter(x => x[3] === RID).map(([, name, role]) => ({ name, role }));
 
   const TABLES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const ST = { draft: 'Not sent yet', new: 'Order received', cooking: 'Cooking', ready: 'Food ready', served: 'Eating', paid: 'Paid', cancelled: 'Cancelled' };
@@ -33,7 +35,7 @@
 
   /* ---------- helpers ---------- */
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3000); }
-  window.onDenied = msg => { if (/signed out/i.test(msg)) { sessionStorage.removeItem('up-session'); alert(msg); location.href = 'pos.html'; return; } toast('⛔ ' + msg); render(); };
+  window.onDenied = msg => { if (/signed out/i.test(msg)) { sessionStorage.removeItem('up-session'); sessionStorage.setItem('up-msg', msg); location.href = 'pos.html'; return; } toast('⛔ ' + msg); render(); };
   function openSheet(h) { $('#sheet').innerHTML = h; $('#sheet').classList.add('show'); $('#scrim').classList.add('show'); }
   function closeSheet() { $('#sheet').classList.remove('show'); $('#scrim').classList.remove('show'); P.cfg = null; }
   const sheetOpen = () => $('#sheet').classList.contains('show');
@@ -78,30 +80,17 @@
 
   /* ---------- sign in ---------- */
   function login() {
-    const pick = P.lr || RID;
-    const staff = API ? STAFF_NAMES : (LOCAL_STAFF[pick] || []).map(([, name, role]) => ({ name, role }));
-    return `<div class="login"><div class="card stack">
-      <h2 style="font-size:26px">POS sign in</h2>
-      <label class="field"><span>Restaurant</span><select class="input" id="lr" data-act="lr">${REST.map(r => `<option value="${r.id}"${r.id === pick ? ' selected' : ''}>${esc(r.name)}${r.pos === false ? ' (POS off)' : ''}</option>`).join('')}</select></label>
-      <label class="field"><span>Staff PIN</span><input class="input pin" id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></label>
-      <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '→'].map(k => `<button data-act="key" data-v="${k}"${k === '→' ? ' class="go"' : ''} aria-label="${k === '⌫' ? 'Delete' : k === '→' ? 'Sign in' : k}">${k}</button>`).join('')}</div>
-      <p class="small muted" id="lerr" role="alert"></p>
-      <div class="note small"><b>Demo PINs</b> (same in both restaurants): owner 1111 · manager 2222 · floor manager 3333 · waiter 4444 · cashier 5555${pick === 'kkk' ? ' · second waiter 4445' : ''}.<br>Staff here: ${staff.map(s => `${esc(s.name)} (${ROLE_NAME[s.role]})`).join(', ')}.</div>
-      <p class="small muted" style="margin:0">Super admin signs in on the <a href="admin.html">admin page</a>.</p></div></div>`;
-  }
-  function signIn() {
-    const r = $('#lr').value, pin = $('#pin').value;
-    let s;
-    if (API) {
-      const x = new XMLHttpRequest(); x.open('POST', 'api/login', false); x.setRequestHeader('Content-Type', 'application/json'); x.send(JSON.stringify({ r, pin }));
-      const d = JSON.parse(x.responseText || '{}'); if (x.status !== 200) { $('#lerr').textContent = d.error || 'Could not sign in'; $('#pin').value = ''; return; }
-      s = d;
-    } else {
-      const m = (LOCAL_STAFF[r] || []).find(x => x[0] === pin); if (!m) { $('#lerr').textContent = 'Wrong PIN'; $('#pin').value = ''; return; }
-      s = { token: '', r, name: m[1], role: m[2] };
-    }
-    sessionStorage.setItem('up-session', JSON.stringify(s));
-    location.href = 'pos.html?r=' + s.r;
+    Auth.err = sessionStorage.getItem('up-msg') || ''; sessionStorage.removeItem('up-msg');
+    Auth.mount({
+      el: $('#main'), online: !!API, title: 'Sign in to your restaurant',
+      sub: 'Owners, managers and staff use the email their restaurant gave them.',
+      demo: Portal.demo(DEMO_ACC.map(([e, n, r]) => [e, `${n} · ${ROLE_NAME[r]}`]).concat([['admin@usualplate.test', 'UsualPlate super admin']]), 'demo1234'),
+      offline: (email, pw) => { const m = DEMO_ACC.find(x => x[0] === email.toLowerCase()); return m && pw === 'demo1234' ? { token: '', r: m[3], name: m[1], role: m[2], email: m[0] } : null; },
+      done: s => {
+        if (s.role === 'super') { sessionStorage.setItem('up-admin', JSON.stringify(s)); location.href = 'admin.html'; return; }
+        sessionStorage.setItem('up-session', JSON.stringify(s)); location.href = 'pos.html?r=' + s.r;
+      },
+    });
   }
 
   /* ---------- floor (dine-in) ---------- */
@@ -114,7 +103,7 @@
         <b>T${t}</b><small>${os.length ? `${rs(lineSum(os.flatMap(o => o.items)))} · ${ago(Math.min(...os.map(o => o.at)))}` : '4 seats'}</small>
         <small class="asg">${who ? '👤 ' + esc(who) : 'Not assigned'}</small><span class="st">${os.length ? ST[s] : 'Free'}</span></button>`;
     }).join('');
-    return `<section class="floor"><div class="row between"><h2>Dine-in floor</h2>${can('assign') ? '<button class="btn btn-ghost btn-sm" data-act="assignall">Assign tables</button>' : ''}</div>
+    return `<section class="floor"><div class="row between"><h2>Tables</h2>${can('assign') ? '<button class="btn btn-ghost btn-sm" data-act="assignall">Assign tables</button>' : ''}</div>
       ${ME.role === 'waiter' ? `<p class="small muted" style="margin:4px 0 0">You can work on tables assigned to you: ${TABLES.filter(myTable).map(t => 'T' + t).join(', ') || 'none yet. Ask the floor manager.'}</p>` : ''}
       <div class="legend"><span><i style="background:var(--accent)"></i>New</span><span><i style="background:#D99A1E"></i>Cooking</span><span><i style="background:#2F6B4A"></i>Ready</span><span><i style="background:var(--line)"></i>Free</span></div>
       <div class="tables">${tiles}</div></section>`;
@@ -122,7 +111,7 @@
   /* ---------- takeaway and delivery ---------- */
   function counter() {
     const list = DB.orders.filter(o => !o.table && isOpen(o) && (o.status !== 'draft' || o.items.length || o.id === P.oid)).sort((a, b) => b.at - a.at);
-    return `<section class="floor"><div class="row between"><h2>Takeaway & delivery</h2>${can('order') ? '<button class="btn btn-accent btn-sm" data-act="neworder">+ New order</button>' : ''}</div>
+    return `<section class="floor"><div class="row between"><h2>Open orders</h2>${can('order') ? '<button class="btn btn-accent btn-sm" data-act="neworder">+ New order</button>' : ''}</div>
       <div class="olist">${list.map(o => `<button class="ocard s-${o.status}" aria-pressed="${P.oid === o.id}" data-act="pickorder" data-v="${o.id}"><b>${tLabel(o)}</b><small>${esc(o.cust?.name || 'Walk-in')}${o.type === 'delivery' ? ' · 🛵' : ' · 🛍️'}</small><small>${rs(lineSum(o.items))} · ${ago(o.at)}</small><span class="st">${ST[o.status]}</span></button>`).join('') || '<p class="muted">No takeaway or delivery orders open.</p>'}</div></section>`;
   }
   function newOrderSheet(type = 'take') {
@@ -289,7 +278,7 @@
     const rows = DB.orders.filter(o => (o.at || 0) >= today - 864e5 && (o.status !== 'draft' || o.items.length))
       .filter(o => f === 'all' || (f === 'open' ? isOpen(o) : f === 'refunded' ? DB.paid.some(p => p.refund && p.orderIds?.includes(o.id)) : o.status === f)).sort((a, b) => b.at - a.at);
     const pOf = o => DB.paid.find(p => p.orderIds?.includes(o.id));
-    return `<div class="report stack"><h2 style="font-size:28px">Order history</h2>
+    return `<div class="report stack">
       <div class="chips">${[['all', 'All'], ['open', 'Open'], ['paid', 'Completed'], ['cancelled', 'Cancelled'], ['refunded', 'Refunded']].map(([k, l]) => `<button class="chip" aria-pressed="${f === k}" data-act="hist" data-v="${k}">${l}</button>`).join('')}</div>
       <div class="card">${rows.map(o => { const p = pOf(o); return `<div class="line"><div class="grow"><b>#${o.id} · ${tLabel(o, 1)} · ${ST[o.status]}${p?.refund ? ' · refunded' : ''}</b>
         <span class="mods">${hhmm(o.at)} · ${o.src}${o.by ? ' · ' + esc(o.by) : ''} · ${o.items.reduce((a, i) => a + i.qty, 0)} items${o.cancel ? ' · cancelled: ' + esc(o.cancel.reason) + ' (' + esc(o.cancel.by) + ')' : ''}${p ? ` · INV-${p.inv} ${tendersOf(p).map(t => PAY_LABEL[t.method]).join(' + ')}` : ''}</span>
@@ -309,11 +298,11 @@
 
   /* ---------- dashboard, closing, settings ---------- */
   function dashboard() {
-    return `<div class="report wide stack"><h2 style="font-size:28px">POS dashboard</h2><p class="muted small" style="margin:0">${esc(restName)} · live from this restaurant's orders and payments.</p>${dashboardHTML(DB, { receipts: true })}</div>`;
+    return `<div class="report wide stack"><p class="muted small" style="margin:0">Live from this restaurant's orders and payments.</p>${dashboardHTML(DB, { receipts: true })}</div>`;
   }
   function closing() {
     const s = posStats(DB), cashIn = s.byMethod.cash || 0, last = (DB.closings || []).at(-1);
-    return `<div class="report stack"><h2 style="font-size:28px">Cash closing · today</h2>
+    return `<div class="report stack">
       <div class="kpis"><div class="kpi"><small>Bills paid</small><b>${s.completed}</b></div><div class="kpi"><small>Taken today</small><b>${rs(Math.round(s.todaySales))}</b></div>
         ${Object.entries(s.byMethod).map(([m, v]) => `<div class="kpi"><small>${PAY_LABEL[m]}</small><b>${rs(Math.round(v))}</b></div>`).join('')}</div>
       <div class="card"><h3>Count the cash drawer</h3><p class="small muted" style="margin:4px 0 10px">Cash expected from today's bills: <b>${rs(Math.round(cashIn))}</b>${s.refunds ? ' (refunds taken off)' : ''}.</p>
@@ -324,7 +313,7 @@
   }
   function settingsView() {
     const st = settings();
-    return `<div class="report stack"><h2 style="font-size:28px">POS settings</h2>
+    return `<div class="report stack">
       <div class="card"><h3>Charges</h3><div class="prices" style="margin-top:10px"><label><span>Service charge, dine-in %</span><input class="input" type="number" min="0" max="20" step="0.5" value="${st.svc}" data-act="set" data-k="svc"></label>
         <label><span>Delivery fee, Rs</span><input class="input" type="number" min="0" max="2000" step="10" value="${st.fee}" data-act="set" data-k="fee"></label></div>
         <p class="small muted" style="margin:10px 0 0">Tax rates and menu prices are set in the <a href="manager.html?r=${RID}">Manager</a> screen, so there is one place for them.</p></div>
@@ -345,28 +334,31 @@
   }
 
   /* ---------- page ---------- */
-  const VIEWS = [['floor', 'Dine-in', 'floor'], ['counter', 'Takeaway & delivery', 'floor'], ['history', 'Orders', 'history'], ['dashboard', 'Dashboard', 'dashboard'], ['closing', 'Cash closing', 'closing'], ['settings', 'Settings', 'settings']];
+  const VIEWS = [['floor', 'Dine-in floor', 'floor', '▦'], ['counter', 'Takeaway & delivery', 'floor', '⇡'], ['history', 'Orders', 'history', '☰'],
+    ['dashboard', 'Dashboard', 'dashboard', '▤'], ['closing', 'Cash closing', 'closing', '₨'], ['settings', 'Settings', 'settings', '⚙']];
   function render() {
-    if (!ME) { $('#main').innerHTML = login(); $('#views').innerHTML = ''; return; }
+    Portal.out(!ME);
+    if (!ME) { login(); return; }
     loadDB();
     const views = VIEWS.filter(v => can(v[2]));
     if (!views.some(v => v[0] === P.view)) P.view = views[0][0];
-    $('#views').innerHTML = views.map(([k, l]) => `<button data-act="view" data-v="${k}" aria-pressed="${P.view === k}">${l}</button>`).join('');
-    $('#who').innerHTML = `${esc(ME.name)} · ${ROLE_NAME[ME.role]} <button data-act="logout">Sign out</button>`;
+    const badge = { floor: TABLES.filter(t => openOf(t).some(o => o.status === 'ready')).length, counter: DB.orders.filter(o => !o.table && isOpen(o) && o.status !== 'draft').length };
+    const btn = ([k, l, , ic]) => `<button data-act="view" data-v="${k}" aria-pressed="${P.view === k}"><span class="ic" aria-hidden="true">${ic}</span>${l}${badge[k] ? `<span class="num" title="${k === 'floor' ? 'Tables with food ready' : 'Open orders'}">${badge[k]}</span>` : ''}</button>`;
+    const work = views.filter(v => ['floor', 'counter', 'history'].includes(v[0])), manage = views.filter(v => !['floor', 'counter', 'history'].includes(v[0]));
+    $('#views').innerHTML = `<span class="sec">Service</span>${work.map(btn).join('')}${manage.length ? `<span class="sec">Manage</span>${manage.map(btn).join('')}` : ''}`;
+    Portal.me(ME.name, ROLE_NAME[ME.role], ME.email);
+    Portal.title(VIEWS.find(v => v[0] === P.view)[1], `Signed in as ${ROLE_NAME[ME.role]}`);
     const y = scrollY;
     $('#main').innerHTML = P.view === 'floor' ? `<div class="pos">${floor()}${panel()}</div>` : P.view === 'counter' ? `<div class="pos">${counter()}${panel()}</div>`
       : { history, dashboard, closing, settings: settingsView }[P.view]();
     scrollTo(0, y);
   }
-  $('#rname').textContent = restName; $('.logo').textContent = restName[0];
-  document.title = `${restName} · UsualPlate POS demo`;
 
   /* ---------- actions ---------- */
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     const a = b.dataset.act, v = b.dataset.v, T = ME && target();
     const A = {
-      key: () => { const p = $('#pin'); if (v === '⌫') p.value = p.value.slice(0, -1); else if (v === '→') signIn(); else if (p.value.length < 4) { p.value += v; if (p.value.length === 4) signIn(); } },
       logout: () => { sessionStorage.removeItem('up-session'); location.href = 'pos.html'; },
       view: () => { P.view = v; P.tenders = []; render(); scrollTo(0, 0); },
       table: () => { P.table = +b.dataset.t; P.guest = 'Guest 1'; P.tenders = []; render(); if (innerWidth <= 900) document.querySelector('.panel').scrollIntoView({ behavior: 'smooth' }); },
@@ -450,12 +442,10 @@
     if (e.target.id === 'counted') { const exp = Math.round(posStats(DB).byMethod.cash || 0), d = +e.target.value - exp; $('#cdiff').textContent = e.target.value ? (d === 0 ? 'Drawer matches.' : `${d > 0 ? 'Over' : 'Short'} by ${rs(Math.abs(d))}.`) : ''; }
   });
   document.addEventListener('change', e => {
-    if (e.target.id === 'lr') { P.lr = e.target.value; render(); }
     if (e.target.dataset.act === 'set') { const k = e.target.dataset.k, val = +e.target.value; if (val >= 0) { mutate(db => { db.pos = { ...settings(), [k]: val }; log(db, `Settings: ${k === 'svc' ? 'service charge' : 'delivery fee'} set to ${val}`); }); toast('Saved'); } }
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { closeSheet(); render(); }
-    if (!ME && $('#pin')) { if (/^\d$/.test(e.key) && document.activeElement.id !== 'pin') { const p = $('#pin'); if (p.value.length < 4) p.value += e.key; if (p.value.length === 4) signIn(); } if (e.key === 'Enter') signIn(); }
   });
   // Live: changes from other devices (customer phones, kitchen, other staff) redraw the screen.
   onDB(() => {

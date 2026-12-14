@@ -3,28 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UsualPlate super admin demo</title>
-<meta name="claude:search" content="UsualPlate super admin demo: every restaurant on the platform with its POS sales, orders, payment methods, best sellers and activity, and a switch to turn a restaurant's POS on or off.">
+<title>UsualPlate super admin</title>
+<meta name="claude:search" content="UsualPlate super admin portal: platform overview, every restaurant with its POS sales, orders, payment methods, best sellers and activity, and a switch to turn a restaurant's POS on or off. Sign-in with email, password and Google Authenticator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
-<link rel="stylesheet" href="ops.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="ops.css?v=9">
 </head>
-<body class="ops">
-<header class="ops-top">
-  <span class="logo" aria-hidden="true">U</span>
-  <h1>UsualPlate <small>· Super admin</small></h1>
-  <span class="sp"></span>
-  <span class="ops-who" id="who"></span>
-  <nav class="ops-nav" aria-label="Demo screens">
-    <a href="index.html">Customer</a><a href="kitchen.html">Kitchen</a><a href="pos.html">POS</a><a href="manager.html">Manager</a><a href="admin.html" aria-current="page">Super admin</a>
-  </nav>
-</header>
-<main id="main" class="report wide"></main>
+<body class="ops portal out">
+<aside class="side" id="side" aria-label="Main menu">
+  <div class="brand"><span class="logo" aria-hidden="true">U</span><div><b>UsualPlate</b><small>Super admin</small></div></div>
+  <nav class="snav" id="views" aria-label="Admin menu"></nav>
+  <div class="sfoot">
+    <div id="who"></div>
+    <details class="demo-links"><summary>Other demo screens</summary><nav aria-label="Demo screens"><a href="index.html">Customer</a><a href="kitchen.html">Kitchen</a><a href="manager.html">Manager</a><a href="pos.html">POS</a><a href="admin.html">Super admin</a></nav></details>
+  </div>
+</aside>
+<div class="side-scrim" data-act="menu"></div>
+<div class="pmain">
+  <header class="ptop">
+    <button class="menu-btn" data-act="menu" aria-label="Menu" aria-controls="side">☰</button>
+    <h1 id="ptitle">Overview</h1><span class="sp"></span><span class="ctx" id="pctx"></span>
+  </header>
+  <main id="main"></main>
+</div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="data.js?v=6"></script>
 <script src="posstats.js?v=1"></script>
-<script src="admin.js?v=1"></script>
+<script src="qr.js?v=1"></script>
+<script src="auth.js?v=2"></script>
+<script src="admin.js?v=3"></script>
 </body>
 </html>

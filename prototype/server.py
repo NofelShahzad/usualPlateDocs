@@ -6,21 +6,28 @@ POS within a second or two. Everything lives in memory and is lost when it stops
 
 What it shows, in demo form:
 - Each restaurant's data is kept apart: /api/db?r=kkk only ever returns kkk.
-- POS staff sign in with a demo PIN. Their token belongs to one restaurant and
-  one role, and the server refuses writes that role may not make (payments,
+- Staff sign in to the UsualPlate portal with email and password, then a
+  6-digit code from Google Authenticator (two-step sign-in). Their token
+  belongs to one restaurant and one role, and the server refuses writes that role may not make (payments,
   refunds, discounts, cancellations, table assignments, POS settings).
 - The super admin can read every restaurant and switch a restaurant's POS off.
 
 Run:  python server.py        (then open http://localhost:8765)
 """
+import base64
+import hashlib
+import hmac
 import json
+import os
 import secrets
+import struct
+import time
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-PORT = 8765
+PORT = int(os.environ.get("PORT", 8765))
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 4_000_000
 
@@ -28,14 +35,31 @@ RESTAURANTS = {
     "kkk": {"name": "Khyber Koyla Karahi", "city": "Lahore", "plan": "Standard", "pos": True},
     "lgh": {"name": "Lahore Grill House", "city": "Lahore", "plan": "Premium", "pos": True},
 }
-# Demo staff and PINs. A real product keeps hashed passwords in a database.
-STAFF = {
-    "kkk": [("1111", "Nofel", "owner"), ("2222", "Ahmad", "manager"), ("3333", "Haziq", "floor"),
-            ("4444", "Imran", "waiter"), ("4445", "Saad", "waiter"), ("5555", "Kashif", "cashier")],
-    "lgh": [("1111", "Zara", "owner"), ("2222", "Faisal", "manager"), ("3333", "Rabia", "floor"),
-            ("4444", "Danish", "waiter"), ("5555", "Asma", "cashier")],
-}
-SUPER_PIN = "9999"
+# Demo accounts. A real product keeps hashed passwords in a database.
+DEMO_PASSWORD = "demo1234"
+ACCOUNTS = {}
+for r, domain, people in [
+    ("kkk", "khyber.test", [("owner", "Nofel"), ("manager", "Ahmad"), ("floor", "Haziq"), ("waiter", "Imran"), ("waiter2", "Saad"), ("cashier", "Kashif")]),
+    ("lgh", "grillhouse.test", [("owner", "Zara"), ("manager", "Faisal"), ("floor", "Rabia"), ("waiter", "Danish"), ("cashier", "Asma")]),
+]:
+    for user, name in people:
+        ACCOUNTS[f"{user}@{domain}"] = {"pw": DEMO_PASSWORD, "r": r, "name": name, "role": user.rstrip("2"), "secret": None}
+ACCOUNTS["admin@usualplate.test"] = {"pw": DEMO_PASSWORD, "r": "*", "name": "Super admin", "role": "super", "secret": None}
+tickets = {}  # half-done sign-ins waiting for the authenticator code
+
+
+def totp(secret, at=None):
+    """The 6-digit code Google Authenticator shows for this secret (RFC 6238, 30-second steps)."""
+    key = base64.b32decode(secret)
+    h = hmac.new(key, struct.pack(">Q", int((at or time.time()) // 30)), hashlib.sha1).digest()
+    o = h[-1] & 15
+    return "%06d" % ((struct.unpack(">I", h[o:o + 4])[0] & 0x7FFFFFFF) % 1_000_000)
+
+
+def code_ok(secret, code):
+    now = time.time()
+    return any(hmac.compare_digest(totp(secret, now + d * 30), str(code)) for d in (-1, 0, 1))
+
 
 # What each role may do on the POS. The page hides what a role can't do; the server refuses it.
 CAN = {
@@ -146,7 +170,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(200, [{"id": k, "name": v["name"], "pos": v["pos"]} for k, v in RESTAURANTS.items()])
         if u.path == "/api/staff":  # public: who works there (no PINs)
             r = (q.get("r") or ["kkk"])[0]
-            return self._json(200, [{"name": n, "role": ro} for _, n, ro in STAFF.get(r, [])])
+            return self._json(200, [{"name": a["name"], "role": a["role"]} for a in ACCOUNTS.values() if a["r"] == r])
         if u.path == "/api/admin":
             if not who or who["role"] != "super":
                 return self._json(403, {"error": "Super admin only"})
@@ -161,21 +185,36 @@ class Handler(SimpleHTTPRequestHandler):
             body = self._body()
         except (ValueError, TypeError):
             return self._json(400, {"error": "bad body"})
-        if u.path == "/api/login":
-            pin, r = str(body.get("pin", "")), body.get("r", "")
-            if r == "admin":
-                if pin != SUPER_PIN:
-                    return self._json(401, {"error": "Wrong PIN"})
-                tok = secrets.token_urlsafe(16)
-                sessions[tok] = {"r": "*", "name": "Super admin", "role": "super"}
-                return self._json(200, {"token": tok, **sessions[tok]})
-            match = next((s for s in STAFF.get(r, []) if s[0] == pin), None)
-            if not match:
-                return self._json(401, {"error": "Wrong PIN"})
-            if not RESTAURANTS[r]["pos"]:
+        if u.path == "/api/login":  # step 1: email and password
+            email = str(body.get("email", "")).strip().lower()
+            acc = ACCOUNTS.get(email)
+            if not acc or not hmac.compare_digest(acc["pw"], str(body.get("password", ""))):
+                return self._json(401, {"error": "Wrong email or password"})
+            if acc["r"] != "*" and not RESTAURANTS[acc["r"]]["pos"]:
                 return self._json(403, {"error": "POS access is switched off for this restaurant. Contact UsualPlate."})
+            t = secrets.token_urlsafe(16)
+            tickets[t] = {"email": email, "exp": time.time() + 300}
+            if acc["secret"]:
+                return self._json(200, {"ticket": t, "step": "code"})
+            # First sign-in: make a secret for Google Authenticator and show it as a QR code.
+            tickets[t]["secret"] = base64.b32encode(secrets.token_bytes(20)).decode()
+            uri = f"otpauth://totp/UsualPlate:{email}?secret={tickets[t]['secret']}&issuer=UsualPlate&digits=6&period=30"
+            return self._json(200, {"ticket": t, "step": "setup", "secret": tickets[t]["secret"], "otpauth": uri})
+        if u.path in ("/api/login/code", "/api/login/skip"):  # step 2: the authenticator code
+            t = tickets.get(str(body.get("ticket", "")))
+            if not t or t["exp"] < time.time():
+                return self._json(401, {"error": "Sign-in timed out. Start again."})
+            acc = ACCOUNTS[t["email"]]
+            if u.path == "/api/login/code":
+                secret = acc["secret"] or t.get("secret")
+                if not code_ok(secret, str(body.get("code", "")).strip()):
+                    return self._json(401, {"error": "That code is not right. Check the time on your phone and try the newest code."})
+                acc["secret"] = secret
+            elif acc["secret"]:  # skipping is only for accounts that never set it up (demo)
+                return self._json(403, {"error": "Two-step sign-in is on for this account. Enter the code."})
+            del tickets[str(body.get("ticket"))]
             tok = secrets.token_urlsafe(16)
-            sessions[tok] = {"r": r, "name": match[1], "role": match[2]}
+            sessions[tok] = {"r": acc["r"], "name": acc["name"], "role": acc["role"], "email": t["email"]}
             return self._json(200, {"token": tok, **sessions[tok]})
         if u.path == "/api/reset":  # demo reset from a staff screen
             r, err = self._tenant(q, who)
