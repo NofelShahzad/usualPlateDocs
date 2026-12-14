@@ -199,7 +199,7 @@ body.portal{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:10
 .ptop h1{font-size:22px}
 .ptop .sp{flex:1}
 .ptop .ctx{font-size:13px;color:var(--muted);font-weight:600}
-.menu-btn{display:none}
+.menu-btn{display:inline-grid}
 body.portal .panel{top:76px;max-height:calc(100dvh - 92px)}
 body.portal .pos{max-width:1400px;padding:20px 24px}
 body.portal .report{padding:20px 24px}
@@ -286,3 +286,4 @@ body.portal .kpi b{font-size:clamp(20px,1.9vw,28px);display:block;overflow:hidde
 @keyframes popin{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
 @media (max-width:640px){.panel.float{left:8px;right:8px;bottom:8px;width:auto;max-height:85dvh!important}}
 .olist>p{grid-column:1/-1}
+@media (min-width:1025px){body.portal.side-closed{grid-template-columns:minmax(0,1fr)}body.portal.side-closed .side{display:none}}

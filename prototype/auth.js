@@ -53,6 +53,7 @@ const Auth = {
     if (a === 'auth-back') { A.step = 'pw'; A.err = ''; A.draw(); }
   },
 };
+try { if (localStorage.getItem('up-side-closed')) document.body.classList.add('side-closed'); } catch { }
 document.addEventListener('click', e => { const b = e.target.closest('[data-act^="auth-"]'); if (b) { e.preventDefault(); Auth.act(b.dataset.act); } });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
@@ -75,7 +76,8 @@ const Portal = {
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
-  if (b.dataset.act === 'menu') document.body.classList.toggle('menu-open');
+  // Wide screens: the sidebar folds away and stays that way (remembered). Narrow screens: it slides over the page.
+  if (b.dataset.act === 'menu') { if (innerWidth > 1024) { const c = document.body.classList.toggle('side-closed'); try { localStorage.setItem('up-side-closed', c ? '1' : ''); } catch { } } else document.body.classList.toggle('menu-open'); }
   else if (b.closest('.side')) document.body.classList.remove('menu-open');
   if (b.dataset.act === 'auth-fill') { $('#em').value = b.dataset.v; $('#pw').value = 'demo1234'; $('#pw').focus(); }
 });
