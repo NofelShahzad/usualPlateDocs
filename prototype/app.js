@@ -118,6 +118,17 @@ function groups(list) {
 }
 const toItem = c => { const p = person(c.for); return { dish: c.dish, who: p ? p.name : 'Shared', qty: c.qty, size: c.size, spice: dish(c.dish).spice ? c.spice : null, leave: [...c.leave], allergy: p ? [...p.prefs.allergy] : [], done: false, price: c.price }; };
 // The table's latest order, if the kitchen hasn't started it yet (only then can it still change).
+const mine = () => DB.orders.filter(o => S.sent.some(c => c.oid === o.id) && !['paid', 'cancelled'].includes(o.status));
+// What changed between two versions of the items, for the order's change record.
+function diffItems(before, after, by) {
+  const key = i => [i.dish, i.size, i.who].join('|'), sum = l => l.reduce((m, i) => (m[key(i)] = (m[key(i)] || 0) + i.qty, m), {});
+  const a = sum(before), b = sum(after), all = [...before, ...after], at = Date.now();
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => (a[k] || 0) !== (b[k] || 0)).map(k => {
+    const x = a[k] || 0, y = b[k] || 0, i = all.find(z => key(z) === k), base = { at, by, role: 'customer', dish: i.dish, size: i.size, who: i.who, price: i.price };
+    return !y ? { ...base, kind: 'void', qty: x } : !x ? { ...base, kind: 'add', qty: y } : { ...base, kind: 'qty', from: x, to: y };
+  });
+}
+const custName = () => S.people[0]?.name || 'Customer';
 function editable() {
   const o = S.orderId && DB.orders.find(x => x.id === S.orderId);
   return o && o.status === 'new' && (API || S.step < 2) ? o : null;
@@ -135,7 +146,7 @@ const STEPS = ['Order received', 'Accepted by staff', 'Cooking in the kitchen', 
 function status() {
   if (!S.sent.length) return `<div class="empty fade"><h2>No order yet</h2><p>When you send an order, you can follow it here, from the kitchen to your table.</p><button class="btn btn-primary" data-act="order">See the menu</button></div>`;
   const live = API && S.orderId ? DB.orders.find(o => o.id === S.orderId) : null; // real kitchen progress when the demo server runs
-  if (live) S.step = { new: 1, cooking: 2, ready: 3, served: 4, paid: 4 }[live.status] ?? S.step;
+  if (live) S.step = { new: 1, cooking: 2, ready: 3, served: 4, done: 4, paid: 4 }[live.status] ?? S.step;
   const all = S.sent;
   const allergy = all.some(c => person(c.for)?.prefs.allergy.length);
   return `<div class="pad stack fade">
@@ -143,7 +154,9 @@ function status() {
     <div class="card"><ol class="track">${STEPS.map((s, i) => `<li class="${i < S.step ? 'done' : i === S.step ? 'now' : ''}"><i>${i < S.step ? '✓' : i + 1}</i><span>${s}${i === 1 && allergy ? '<br><small class="muted">Staff confirmed the allergy note</small>' : ''}</span></li>`).join('')}</ol></div>
     <div class="row"><button class="btn btn-ghost" style="flex:1" data-act="waiter">${S.waiter ? `🔔 Call again <small>(${S.waiter})</small>` : '🔔 Call waiter'}</button>
       <button class="btn btn-ghost" style="flex:1" data-act="tomenu">+ Order more</button></div>
-    ${editable() ? `<button class="btn btn-ghost btn-block" data-act="editorder">✎ Change order <small>· kitchen hasn't started yet</small></button>` : ''}
+    ${editable() ? `<button class="btn btn-ghost btn-block" data-act="editorder">✎ Change order <small>· kitchen hasn't started yet</small></button>`
+      : mine().length ? (mine().some(o => o.change) ? '<div class="note">✎ You asked to change the order. A floor manager is coming to your table.</div>' : `<button class="btn btn-ghost btn-block" data-act="askchange">✎ Ask staff to change the order <small>· cooking has started</small></button>`) : ''}
+    ${mine().map(changesHTML).join('')}
     <h3 style="margin-top:20px">What the kitchen sees</h3>
     <p class="small muted" style="margin:0">Every dish carries the name and preferences of the person it is for.</p>
     <div class="ticket">KHYBER KOYLA KARAHI · KITCHEN · T${TABLE}<hr>${all.map(c => {
@@ -313,14 +326,14 @@ document.addEventListener('click', e => {
       const items = S.cart.map(toItem), ex = editable(), tag = id => S.cart.forEach(c => c.oid = id);
       if (S.editOrder && ex) {                       // changing an order the kitchen hasn't started
         if (!items.length) { updateOrder(ex.id, o => { o.status = 'cancelled'; }); toast('Order cancelled'); }
-        else { updateOrder(ex.id, o => { o.items = items; o.updatedAt = Date.now(); }); tag(ex.id); S.sent.push(...S.cart); toast('Order updated. The kitchen sees the change.'); }
+        else { updateOrder(ex.id, o => { const ch = diffItems(o.items, items, custName()); if (ch.length) { (o.changes ||= []).push(...ch); o.items = items; o.updatedAt = Date.now(); } }); tag(ex.id); S.sent.push(...S.cart); toast('Order updated. The kitchen sees the change.'); }
       } else if (S.editOrder) {                      // kitchen started while the customer was editing
         const orig = new Set(S.editBackup.map(c => c.u)), extra = S.cart.filter(c => !orig.has(c.u));
         S.sent.push(...S.editBackup);
         if (extra.length) { const id = pushOrder(TABLE, 'QR', extra.map(toItem)).id; extra.forEach(c => c.oid = id); S.sent.push(...extra); S.orderId = id; }
         toast(`The kitchen already started cooking, so the order can't be changed.${extra.length ? ' New dishes went as an extra order.' : ''}`);
       } else if (ex) {                               // ordering more before cooking starts: same order
-        updateOrder(ex.id, o => { o.items.push(...items); o.updatedAt = Date.now(); }); tag(ex.id); S.sent.push(...S.cart);
+        updateOrder(ex.id, o => { (o.changes ||= []).push(...diffItems([], items, custName())); o.items.push(...items); o.updatedAt = Date.now(); }); tag(ex.id); S.sent.push(...S.cart);
         toast('Added to your order. The kitchen hasn\'t started yet.');
       } else {
         S.orderId = pushOrder(TABLE, 'QR', items).id; tag(S.orderId); S.sent.push(...S.cart); S.step = 0;
@@ -328,6 +341,7 @@ document.addEventListener('click', e => {
       }
       S.cart = []; S.editOrder = null; S.editBackup = null; go(S.sent.length ? 'status' : 'menu');
     },
+    askchange: () => { mine().forEach(o => updateOrder(o.id, x => { x.change = true; })); toast('A floor manager is coming to your table to change the order'); render(); },
     editorder: () => {
       const ex = editable();
       if (!ex) return toast('The kitchen has started cooking, so the order can\'t be changed. You can still order more.');
@@ -367,6 +381,20 @@ function startTimer() { clearInterval(timer); timer = setInterval(() => { if (S.
 try { const th = localStorage.getItem('up-theme'); if (th) document.documentElement.dataset.skin = th; } catch { }
 // A tone (and a buzz on phones) when the kitchen moves this table's order along.
 const SEEN_ST = {}; const ST_MSG = { cooking: 'Your order is being cooked 🔥', ready: 'Your food is ready 🍽', served: 'Food served. Enjoy!' };
+// Staff changes to this table's order: keep the customer's own copy (and so the bill) in step, with a tone.
+const SEEN_CH = {};
+function staffChanges(first) {
+  DB.orders.filter(o => S.sent.some(c => c.oid === o.id)).forEach(o => {
+    const ch = o.changes || [], from = SEEN_CH[o.id] ?? (first ? ch.length : 0); SEEN_CH[o.id] = ch.length;
+    ch.slice(from).filter(c => c.role !== 'customer').forEach(c => {
+      let left = c.kind === 'void' ? c.qty : c.kind === 'qty' ? c.from - c.to : 0;
+      S.sent.filter(x => x.oid === o.id && x.dish === c.dish && x.size === c.size && (person(x.for)?.name || 'Shared') === c.who).forEach(x => { const k = Math.min(left, x.qty); x.qty -= k; left -= k; });
+      S.sent = S.sent.filter(x => x.qty > 0);
+      Sound.play('status'); try { navigator.vibrate?.([120, 60, 120]); } catch { } toast('Staff updated your order: ' + changeText(c, true).replace(/^[^:]*: /, ''));
+    });
+  });
+}
+staffChanges(true);
 function statusTone(first) {
   DB.orders.filter(o => o.table === TABLE && o.src === 'QR').forEach(o => {
     if (!first && SEEN_ST[o.id] && SEEN_ST[o.id] !== o.status && ST_MSG[o.status]) { Sound.play('status'); try { navigator.vibrate?.([120, 60, 120]); } catch { } toast(ST_MSG[o.status]); }
@@ -374,7 +402,7 @@ function statusTone(first) {
   });
 }
 statusTone(true);
-onDB(() => { statusTone(); gameEvents(); if (['status', 'home', 'games', 'ttt'].includes(S.screen) && !$('#sheet').classList.contains('show')) render(); });
+onDB(() => { staffChanges(); statusTone(); gameEvents(); if (['status', 'home', 'games', 'ttt'].includes(S.screen) && !$('#sheet').classList.contains('show')) render(); });
 $('.table-chip').textContent = 'Table ' + TABLE;
 gameEvents(); // remember invites already open, so only new ones pop up
 render();

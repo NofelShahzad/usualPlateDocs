@@ -396,3 +396,18 @@ UsualPlate ke baare mein teeno se WhatsApp par rabta ho sakta hai.
 | Nofel Shahzad | 0334 4381533 |
 | Ahmad Ishaq | 0317 4485314 |
 | Haziq Nadeem | 0334 4190427 |
+
+## Order update aur us ka record
+
+- **Kitchen ke cooking shuru karne se pehle:** customer apne phone se order khud badal sakta hai.
+- **Cooking shuru hone ke baad:** sirf owner, manager aur floor manager order badal sakte hain. Customer "Ask staff to change the order" dabata hai, aur POS mein us table par "Change" ka flag aa jata hai.
+- **POS mein tabdeeli:** quantity kam karne ke liye "−" aur item hatane ke liye "Void item", jis ki wajah chunni hoti hai. Item badalna ho to purana void karein aur naya add karein. Naya item waiter bhi mangwa sakta hai, kyun ke woh alag order banta hai.
+- **Record:** har tabdeeli order ke saath rehti hai: kya badla (pehle aur ab), kis ne, us ka role, waqt aur wajah. Yeh POS ke table panel, order history, kitchen ticket, customer ke phone aur super admin ke orders mein nazar aata hai. Purani history koi nahi badal sakta.
+- **Customer ka phone:** staff ki tabdeeli par tone bajti hai, message aata hai, aur bill khud theek ho jata hai.
+- **Dashboard:** "Orders updated" ki ginti aur "Wastage" dikhata hai. Wastage woh items hain jo "Already cooked (wastage)" ki wajah se hataye gaye.
+- **Paid ya cancelled order** nahi badalta. Payment ke baad sirf refund hota hai.
+
+## Table ka "Finished eating" status
+
+Khana serve hone ke baad waiter, floor manager, manager ya owner "Finished eating · table still occupied" dabata hai. Table tab tak occupied rehti hai jab tak bill ada na ho jaye. Dine-in floor par ab "Map" ke saath "Columns" view bhi hai, jis mein yeh columns hain: Free, Order received, Cooking, Food ready, Eating, Finished eating.
+

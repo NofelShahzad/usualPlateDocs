@@ -78,6 +78,15 @@ const initials = name => {
   return (f + l).toUpperCase();
 };
 const dish = id => MENU.find(d => d.id === id) || MENU_ALL.find(d => d.id === id) || { id, cat: '', name: 'Removed item', desc: '', sizes: [{ l: 'Regular', p: 0 }], gone: true };
+// Changes to an order after it was placed: { at, by, role, kind: 'void' | 'qty' | 'add', dish, size, who, qty, from, to, price, reason, waste }
+const ROLE_NAME = { owner: 'owner', manager: 'manager', floor: 'floor manager', customer: 'customer' };
+const hm = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+function changeText(c, noTime) {
+  const n = dish(c.dish).name + (c.size && c.size !== 'Regular' ? ` (${c.size})` : '');
+  const what = c.kind === 'void' ? `removed ${c.qty} × ${n}` : c.kind === 'add' ? `added ${c.qty} × ${n}` : `${n} ${c.from} → ${c.to}`;
+  return `${noTime ? '' : hm(c.at) + ' · '}${c.by}${c.role && c.role !== 'customer' ? ` (${ROLE_NAME[c.role] || c.role})` : ''}: ${what}${c.who && c.who !== 'Shared' && c.who !== c.by && !/^Guest/.test(c.who) ? ' for ' + c.who : ''}${c.reason ? ' · ' + c.reason : ''}`;
+}
+const changesHTML = o => (o.changes || []).length ? `<div class="chg"><b>Order updated ${o.changes.length}×</b>${o.changes.map(c => `<div class="k-${c.kind}">${esc(changeText(c))}</div>`).join('')}</div>` : '';
 const lc = a => (a || []).map(x => x.toLowerCase());
 
 /* Manager screen settings saved in this browser (tax rates). Menu changes live in each restaurant's data. */

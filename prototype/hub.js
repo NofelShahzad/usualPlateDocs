@@ -34,7 +34,7 @@ function onPaid(grand) {
 /* ---------- Home ---------- */
 function liveStep() {
   const o = API && S.orderId ? DB.orders.find(x => x.id === S.orderId) : null;
-  if (o) S.step = { new: 1, cooking: 2, ready: 3, served: 4, paid: 4 }[o.status] ?? S.step;
+  if (o) S.step = { new: 1, cooking: 2, ready: 3, served: 4, done: 4, paid: 4 }[o.status] ?? S.step;
   return S.sent.length ? (S.step >= 4 ? 'Served. Enjoy your meal!' : STEPS[S.step]) : null;
 }
 function home() {

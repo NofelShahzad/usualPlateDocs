@@ -256,3 +256,5 @@ textarea.input{min-height:90px;resize:vertical;font:inherit}
 .invite b{display:block;font-size:16px}
 .invite small{font-size:13px}
 .invite .row{gap:8px}
+.chg{margin-top:10px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#EDB63E 14%,transparent);font-size:13px;display:grid;gap:3px}
+.chg b{font-size:12px;text-transform:uppercase;letter-spacing:.04em}.chg .k-void{color:#B3261E}

@@ -83,6 +83,25 @@ sessions = {}  # token -> {"r": restaurant id or "*", "name", "role"}
 lock = threading.Lock()
 
 
+def order_change_problem(before, o, who, can):
+    """A placed order's items change only with a record of the change, by the customer while it is new, else by owner, manager or floor manager."""
+    oc, nc = before.get("changes") or [], o.get("changes") or []
+    if nc[:len(oc)] != oc:
+        return "An order's change history can't be edited"
+    if before.get("status") == "draft":
+        return None
+    strip = lambda items: [{k: v for k, v in i.items() if k != "done"} for i in items or []]
+    if strip(before.get("items")) == strip(o.get("items")):
+        return None
+    if len(nc) <= len(oc):
+        return "Every change to a placed order must be recorded"
+    if who is None and before.get("status") == "new" and o.get("src") == "QR":
+        return None  # the customer, before the kitchen starts
+    if "cancel" not in can:
+        return "Only the owner, manager or floor manager can change an order once it is placed" if who else "The kitchen has started, so staff must make this change"
+    return None
+
+
 def check(old, new, who):
     """Return None if `who` may turn `old` into `new`, else the reason it may not."""
     role = who["role"] if who else None
@@ -112,6 +131,10 @@ def check(old, new, who):
         if role == "waiter" and o.get("table") and assign.get(str(o["table"])) != who["name"]:
             return f"Table {o['table']} is not assigned to you"
         old_status = before.get("status") if before else None
+        if before and (err := order_change_problem(before, o, who, can)):
+            return err
+        if o.get("status") == "done" and old_status != "done" and (err := need("order")):
+            return err
         if o.get("status") != old_status:
             if o["status"] == "paid" and (err := need("checkout")):
                 return err

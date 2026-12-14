@@ -28,7 +28,7 @@
   const STAFF_NAMES = (API && getJSON('api/staff?r=' + RID)) || DEMO_ACC.filter(x => x[3] === RID).map(([, name, role]) => ({ name, role }));
 
   const TABLES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  const ST = { draft: 'Not sent yet', new: 'Order received', cooking: 'Cooking', ready: 'Food ready', served: 'Eating', paid: 'Paid', cancelled: 'Cancelled' };
+  const ST = { draft: 'Not sent yet', new: 'Order received', cooking: 'Cooking', ready: 'Food ready', served: 'Eating', done: 'Finished eating', paid: 'Paid', cancelled: 'Cancelled' };
   const ADDONS = { Karahi: [['Extra gravy', 150], ['Butter tarka', 120], ['Extra green chilli', 0]], 'House specials': [['Extra gravy', 150], ['Butter tarka', 120]],
     BBQ: [['Extra chutney', 50], ['Extra salad', 80]], 'Daal & sabzi': [['Butter tarka', 120]], Tandoor: [['Extra butter', 40], ['Garlic', 40]], Sides: [], Drinks: [['Less sugar', 0], ['Extra ice', 0]], Meetha: [['Extra dry fruit', 100]] };
   const P = { view: '', table: 5, oid: null, cat: CATS[0], q: '', guest: 'Guest 1', cfg: null, disc: null, tenders: [], method: 'cash', split: 'own', hist: 'all' };
@@ -46,7 +46,8 @@
   const lineSum = items => items.reduce((a, i) => a + i.price * i.qty, 0);
   const assignedTo = t => (DB.assign || {})[t];
   const myTable = t => !ME || ME.role !== 'waiter' || assignedTo(t) === ME.name;
-  const RANK = ['ready', 'new', 'cooking', 'draft', 'served'];
+  const RANK = ['ready', 'new', 'cooking', 'draft', 'served', 'done'];
+  const me = () => ({ at: Date.now(), by: ME.name, role: ME.role });
 
   // What the right-hand panel works on: a table (all its open orders together) or one takeaway/delivery order.
   function target() {
@@ -56,7 +57,7 @@
     }
     const os = openOf(P.table); if (!os.length) return null;
     return { key: 't' + P.table, label: 'Table ' + P.table, type: 'dine', orders: os, primary: os.find(o => o.status !== 'draft') || os[0], status: RANK.find(r => os.some(o => o.status === r)),
-      draft: os.find(o => o.status === 'draft'), src: os[0].src, at: os[0].at, waiter: os.some(o => o.waiter), bill: os.some(o => o.bill) };
+      draft: os.find(o => o.status === 'draft'), src: os[0].src, at: os[0].at, waiter: os.some(o => o.waiter), bill: os.some(o => o.bill), change: os.some(o => o.change) };
   }
   const itemsOf = T => T.orders.flatMap(o => o.items.map((i, n) => ({ ...i, oid: o.id, n, draft: o.status === 'draft', ostatus: o.status })));
   // The bill: food, discount, service charge (dine-in), delivery fee; tax depends on how each part is paid.
@@ -99,14 +100,18 @@
       const os = openOf(t).filter(o => o.status !== 'draft' || o.items.length), s = os.length ? RANK.find(r => os.some(o => o.status === r)) : 'free';
       const who = assignedTo(t), mine = myTable(t);
       return `<button class="tbl s-${s}${mine ? '' : ' locked'}" aria-pressed="${P.table === t}" data-act="table" data-t="${t}">
-        ${os.some(o => o.waiter || o.bill) ? `<span class="bell">${os.some(o => o.bill) ? 'Bill' : 'Waiter'}</span>` : ''}
+        ${os.some(o => o.waiter || o.bill || o.change) ? `<span class="bell">${os.some(o => o.bill) ? 'Bill' : os.some(o => o.change) ? 'Change' : 'Waiter'}</span>` : ''}
         <b>T${t}</b><small>${os.length ? `${rs(lineSum(os.flatMap(o => o.items)))} · ${ago(Math.min(...os.map(o => o.at)))}` : '4 seats'}</small>
         <small class="asg">${who ? '👤 ' + esc(who) : 'Not assigned'}</small><span class="st">${os.length ? ST[s] : 'Free'}</span></button>`;
-    }).join('');
-    return `<section class="floor"><div class="row between"><h2>Tables</h2>${can('assign') ? '<button class="btn btn-ghost btn-sm" data-act="assignall">Assign tables</button>' : ''}</div>
+    }), stOf = t => { const os = openOf(t).filter(o => o.status !== 'draft' || o.items.length); return os.length ? RANK.find(r => os.some(o => o.status === r)) : 'free'; };
+    const COLS = [['free', 'Free'], ['new', 'Order received'], ['cooking', 'Cooking'], ['ready', 'Food ready'], ['served', 'Eating'], ['done', 'Finished eating']];
+    const colOf = t => { const s = stOf(t); return s === 'draft' ? 'new' : s; };
+    const body = P.fmode === 'cols' ? `<div class="fboard">${COLS.map(([k, l]) => { const ts = TABLES.filter(t => colOf(t) === k); return `<section class="fcol"><h3>${l} <b>${ts.length}</b></h3>${ts.map(t => tiles[TABLES.indexOf(t)]).join('') || '<p class="small muted">None</p>'}</section>`; }).join('')}</div>`
+      : `<div class="tables">${tiles.join('')}</div>`;
+    return `<section class="floor"><div class="row between"><h2>Tables</h2><div class="chips" style="margin:0"><button class="chip" aria-pressed="${P.fmode !== 'cols'}" data-act="fmode" data-v="">Map</button><button class="chip" aria-pressed="${P.fmode === 'cols'}" data-act="fmode" data-v="cols">Columns</button></div>${can('assign') ? '<button class="btn btn-ghost btn-sm" data-act="assignall">Assign tables</button>' : ''}</div>
       ${ME.role === 'waiter' ? `<p class="small muted" style="margin:4px 0 0">You can work on tables assigned to you: ${TABLES.filter(myTable).map(t => 'T' + t).join(', ') || 'none yet. Ask the floor manager.'}</p>` : ''}
-      <div class="legend"><span><i style="background:var(--accent)"></i>New</span><span><i style="background:#D99A1E"></i>Cooking</span><span><i style="background:#2F6B4A"></i>Ready</span><span><i style="background:var(--line)"></i>Free</span></div>
-      <div class="tables">${tiles}</div></section>`;
+      <div class="legend"><span><i style="background:var(--accent)"></i>New</span><span><i style="background:#D99A1E"></i>Cooking</span><span><i style="background:#2F6B4A"></i>Ready</span><span><i style="background:var(--soft-text)"></i>Eating</span><span><i style="background:#6B5BD6"></i>Finished eating</span><span><i style="background:var(--line)"></i>Free</span></div>
+      ${body}</section>`;
   }
   /* ---------- takeaway and delivery ---------- */
   function counter() {
@@ -143,7 +148,7 @@
       ${items.filter(i => i.who === w).map(i => { const d = dish(i.dish), m = itemMods(i, d);
         return `<div class="line"><div class="grow"><b>${i.qty} × ${esc(d.name)}</b><div class="mods">${esc(m.join(' · '))}${i.allergy?.length ? ` · <span class="al">⚠ ${esc(i.allergy.join(', '))} allergy</span>` : ''}</div>
           ${i.draft ? `<div class="row qtyrow"><span class="pill">not sent</span>${editDraft ? `<button class="qb" data-act="qty" data-o="${i.oid}" data-n="${i.n}" data-v="-1" aria-label="One less">−</button><button class="qb" data-act="qty" data-o="${i.oid}" data-n="${i.n}" data-v="1" aria-label="One more">+</button><button class="link" data-act="rm" data-o="${i.oid}" data-n="${i.n}">Remove</button>` : ''}</div>`
-            : voidSent && ['new', 'cooking'].includes(i.ostatus) ? `<button class="link" data-act="void" data-o="${i.oid}" data-n="${i.n}">Void item</button>` : ''}</div>
+            : voidSent && !['draft', 'paid', 'cancelled'].includes(i.ostatus) ? `<div class="row qtyrow">${i.qty > 1 ? `<button class="qb" data-act="vqty" data-o="${i.oid}" data-n="${i.n}" aria-label="One less">−</button>` : ''}<button class="link" data-act="void" data-o="${i.oid}" data-n="${i.n}">Void item</button></div>` : ''}</div>
           <span class="price">${rs(i.price * i.qty)}</span></div>`; }).join('')}`).join('');
     const sent = items.filter(i => !i.draft), draftN = T.draft ? T.draft.items.length : 0;
     const b = sent.length ? bill(T) : null;
@@ -153,13 +158,16 @@
         : `<p class="small muted" style="margin:4px 0 0">${T.type === 'delivery' ? '🛵 Delivery' : '🛍️ Takeaway'} · ${esc(T.cust?.name || 'Walk-in')}${T.cust?.phone ? ' · ' + esc(T.cust.phone) : ''}${T.cust?.addr ? '<br>' + esc(T.cust.addr) : ''}</p>`}
       ${T.waiter ? `<div class="flag">🔔 Customer called the waiter ${can('order') && ok ? '<button data-act="clear" data-f="waiter">Done</button>' : ''}</div>` : ''}
       ${T.bill ? `<div class="flag">🧾 Customer asked for the bill ${can('checkout') || (can('order') && ok) ? '<button data-act="clear" data-f="bill">Done</button>' : ''}</div>` : ''}
+      ${T.change ? `<div class="flag">✎ Customer wants to change the order ${can('cancel') ? '<button data-act="clear" data-f="change">Done</button>' : '<small>(floor manager)</small>'}</div>` : ''}
       ${!ok ? `<div class="note small">This table is assigned to ${esc(assignedTo(P.table) || 'nobody')}. You can see it, not change it.</div>` : ''}
       ${lines || '<p class="muted">No items yet.</p>'}
+      ${T.orders.map(changesHTML).join('')}
       ${sent.length ? `<div class="sum" style="margin-top:8px"><span>Food so far</span><span class="price">${rs(lineSum(sent))}</span></div>` : ''}
       <div class="actions">
         ${can('order') && ok ? `<button class="btn btn-ghost" data-act="additems">+ Add items</button>${T.type === 'dine' ? '<button class="btn btn-ghost" data-act="guest">+ Add guest</button>' : ''}` : ''}
         ${can('send') && ok && draftN ? `<button class="btn btn-accent wide" data-act="send">Send ${draftN} new item${draftN > 1 ? 's' : ''} to kitchen</button>` : ''}
         ${can('order') && ok && T.status === 'ready' ? `<button class="btn btn-primary wide" data-act="serve">${T.type === 'dine' ? 'Mark served' : 'Handed over'}</button>` : ''}
+        ${can('order') && ok && T.type === 'dine' && T.status === 'served' ? '<button class="btn btn-ghost wide" data-act="eaten">Finished eating · table still occupied</button>' : ''}
         ${can('checkout') && b ? `<button class="btn btn-primary wide" data-act="checkout">Checkout · ${rs(b.due('cash'), 1)} cash / ${rs(b.due('card'), 1)} card</button>` : ''}
         ${can('cancel') ? `<button class="btn btn-ghost wide" data-act="cancelorder">Cancel ${T.type === 'dine' ? 'table order' : 'order'}</button>` : ''}
       </div></aside>`;
@@ -282,7 +290,7 @@
       <div class="chips">${[['all', 'All'], ['open', 'Open'], ['paid', 'Completed'], ['cancelled', 'Cancelled'], ['refunded', 'Refunded']].map(([k, l]) => `<button class="chip" aria-pressed="${f === k}" data-act="hist" data-v="${k}">${l}</button>`).join('')}</div>
       <div class="card">${rows.map(o => { const p = pOf(o); return `<div class="line"><div class="grow"><b>#${o.id} · ${tLabel(o, 1)} · ${ST[o.status]}${p?.refund ? ' · refunded' : ''}</b>
         <span class="mods">${dt(o.at)} · ${o.src}${o.by ? ' · ' + esc(o.by) : ''} · ${o.items.reduce((a, i) => a + i.qty, 0)} items${o.cancel ? ' · cancelled: ' + esc(o.cancel.reason) + ' (' + esc(o.cancel.by) + ')' : ''}${p ? ` · INV-${p.inv} ${tendersOf(p).map(t => PAY_LABEL[t.method]).join(' + ')}` : ''}</span>
-        <div class="row" style="gap:12px;margin-top:4px">${p && p.inv ? `<button class="link" data-act="receipt" data-v="${p.id}">Receipt</button>` : ''}${p && !p.refund && can('refund') ? `<button class="link" data-act="refund" data-v="${p.id}">Refund</button>` : ''}
+        ${changesHTML(o)}<div class="row" style="gap:12px;margin-top:4px">${p && p.inv ? `<button class="link" data-act="receipt" data-v="${p.id}">Receipt</button>` : ''}${p && !p.refund && can('refund') ? `<button class="link" data-act="refund" data-v="${p.id}">Refund</button>` : ''}
         ${isOpen(o) && can('cancel') ? `<button class="link" data-act="cancelone" data-v="${o.id}">Cancel</button>` : ''}</div></div>
         <span class="price">${rs(p ? netOf(p) : lineSum(o.items), p ? 1 : 0)}</span></div>`; }).join('') || '<p class="muted">No orders here.</p>'}</div>
       <p class="small muted">${rows.length} orders in these dates. Days before the demo started are in the dashboard totals.</p></div>`;
@@ -292,7 +300,7 @@
     openSheet(`<div class="grab"><button class="x" data-act="close" aria-label="Close">×</button></div>
       <div class="pad stack" style="padding-top:24px"><h2 style="font-size:22px">${kind === 'refund' ? `Refund INV-${p.inv}` : kind === 'void' ? 'Void item' : 'Cancel order'}</h2>
       <p class="muted small" style="margin:0">${kind === 'refund' ? `Refund the full ${rs(paidTotal(p), 1)} to the customer. It comes off today's sales.` : 'The kitchen sees the change. This is saved with your name.'}</p>
-      <label class="field"><span>Reason</span><select class="input" id="why">${(kind === 'refund' ? ['Food quality complaint', 'Wrong order', 'Charged twice', 'Customer left before food'] : ['Customer changed their mind', 'Item not available', 'Entered by mistake', 'Took too long']).map(r => `<option>${r}</option>`).join('')}</select></label>
+      <label class="field"><span>Reason</span><select class="input" id="why">${(kind === 'refund' ? ['Food quality complaint', 'Wrong order', 'Charged twice', 'Customer left before food'] : ['Customer changed their mind', 'Item not available', 'Entered by mistake', 'Took too long', ...(kind === 'void' ? ['Already cooked (wastage)'] : [])]).map(r => `<option>${r}</option>`).join('')}</select></label>
       <button class="btn btn-accent btn-block" data-act="${kind === 'refund' ? 'dorefund' : 'docancel'}" data-v="${id}">${kind === 'refund' ? 'Refund' : 'Confirm'}</button></div>`);
   }
 
@@ -395,6 +403,9 @@
       qty: () => updateOrder(+b.dataset.o, x => { const i = x.items[+b.dataset.n]; i.qty = Math.max(1, i.qty + +v); }),
       rm: () => updateOrder(+b.dataset.o, x => x.items.splice(+b.dataset.n, 1)),
       void: () => reasonSheet('void', b.dataset.o + ':' + b.dataset.n),
+      vqty: () => mutate(db => { const o = db.orders.find(x => x.id === +b.dataset.o), i = o.items[+b.dataset.n]; if (!i || i.qty < 2) return; o.changes ||= []; o.changes.push({ ...me(), kind: 'qty', dish: i.dish, size: i.size, who: i.who, from: i.qty, to: i.qty - 1, price: i.price }); i.qty--; o.updatedAt = Date.now(); log(db, `${tLabel(o, 1)}: ${dish(i.dish).name} ${i.qty + 1} → ${i.qty}`); }),
+      fmode: () => { P.fmode = v; render(); },
+      eaten: () => { mutate(db => { db.orders.filter(o => T.orders.some(x => x.id === o.id) && o.status === 'served').forEach(o => o.status = 'done'); log(db, `${T.label}: finished eating`); }); toast(`${T.label}: finished eating. The table stays occupied until the bill is paid.`); },
       send: () => { const id = T.draft.id; mutate(db => { const o = db.orders.find(x => x.id === id); o.status = 'new'; o.at = Date.now(); log(db, `${tLabel(o, 1)}: sent ${o.items.length} item${o.items.length > 1 ? 's' : ''} to the kitchen`); }); toast(`Sent to the kitchen · ${T.label}`); },
       serve: () => mutate(db => db.orders.filter(o => T.orders.some(x => x.id === o.id) && o.status === 'ready').forEach(o => o.status = 'served')),
       clear: () => mutate(db => db.orders.filter(o => T.orders.some(x => x.id === o.id)).forEach(o => delete o[b.dataset.f])),
@@ -402,7 +413,7 @@
       cancelone: () => reasonSheet('cancel', 'o' + v),
       docancel: () => {
         const why = $('#why').value;
-        if (v.includes(':')) { const [oid, n] = v.split(':').map(Number); mutate(db => { const o = db.orders.find(x => x.id === oid), it = o.items.splice(n, 1)[0]; o.updatedAt = Date.now(); log(db, `${tLabel(o, 1)}: voided ${it.qty} × ${dish(it.dish).name} (${why})`); if (!o.items.length) { o.status = 'cancelled'; o.cancel = { reason: why, by: ME.name }; } }); }
+        if (v.includes(':')) { const [oid, n] = v.split(':').map(Number); mutate(db => { const o = db.orders.find(x => x.id === oid), it = o.items.splice(n, 1)[0]; o.updatedAt = Date.now(); o.changes ||= []; o.changes.push({ ...me(), kind: 'void', dish: it.dish, size: it.size, who: it.who, qty: it.qty, price: it.price, reason: why, ...(/wastage/.test(why) ? { waste: true } : {}) }); log(db, `${tLabel(o, 1)}: voided ${it.qty} × ${dish(it.dish).name} (${why})`); if (!o.items.length) { o.status = 'cancelled'; o.cancel = { reason: why, by: ME.name }; } }); }
         else { const ids = v[0] === 't' ? openOf(+v.slice(1)).map(o => o.id) : [+v.slice(1)]; mutate(db => db.orders.filter(o => ids.includes(o.id)).forEach(o => { o.status = 'cancelled'; o.cancel = { reason: why, by: ME.name }; log(db, `${tLabel(o, 1)}: cancelled order #${o.id} (${why})`); })); }
         closeSheet(); render(); toast('Done. Saved with your name.');
       },

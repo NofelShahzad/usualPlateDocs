@@ -54,6 +54,8 @@ function rangeStats(db, ok) {
   return {
     sales, count, avg: count ? sales / count : 0, days, byMethod, hours, refunds: refunds.length, refundSum: refunds.reduce((a, p) => a + p.refund.amount, 0),
     cancelled: orders.filter(o => o.status === 'cancelled' && o.items.length && ok(o.at || 0)).length,
+    updated: orders.filter(o => (o.changes || []).some(c => ok(c.at))).length,
+    waste: orders.flatMap(o => o.changes || []).filter(c => c.waste && ok(c.at)).reduce((a, c) => ({ n: a.n + c.qty, rs: a.rs + c.qty * (c.price || 0) }), { n: 0, rs: 0 }),
     pending: orders.filter(o => !['paid', 'cancelled'].includes(o.status) && (o.status !== 'draft' || o.items.length)).length,
     best: Object.entries(counts).sort((a, b) => b[1].qty - a[1].qty).slice(0, 6), recent: paid.slice().sort((a, b) => b.at - a.at).slice(0, 10),
   };
@@ -72,7 +74,9 @@ function dashboardHTML(db, opts = {}) {
       <div class="kpi"><small>Average bill</small><b>${money(s.avg)}</b></div>
       <div class="kpi"><small>Pending now</small><b>${s.pending}</b></div>
       <div class="kpi"><small>Cancelled · ${label}</small><b>${s.cancelled}</b></div>
-      <div class="kpi"><small>Refunds · ${label}</small><b>${s.refunds}${s.refunds ? ` <small style="display:inline">${money(s.refundSum)}</small>` : ''}</b></div></div>
+      <div class="kpi"><small>Refunds · ${label}</small><b>${s.refunds}${s.refunds ? ` <small style="display:inline">${money(s.refundSum)}</small>` : ''}</b></div>
+      <div class="kpi"><small>Orders updated · ${label}</small><b>${s.updated}</b></div>
+      <div class="kpi"><small>Wastage · ${label}</small><b>${s.waste.n}${s.waste.n ? ` <small style="display:inline">${money(s.waste.rs)}</small>` : ''}</b></div></div>
     <div class="dash-grid">
       <div class="card"><h3>Sales by day</h3><div style="margin-top:12px">${barsHTML(dayRows)}</div>${s.days.length > 31 ? '<p class="small muted" style="margin:8px 0 0">Last 31 days of the range shown.</p>' : ''}</div>
       <div class="card"><h3>Payment methods</h3><div style="margin-top:12px">${barsHTML(methods.map(([m, v]) => [PAY_LABEL[m], v, money(v), m === 'cash' ? 'cash' : '']))}</div>

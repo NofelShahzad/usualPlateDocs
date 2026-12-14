@@ -19,7 +19,7 @@
           <span class="q">${i.qty}×</span><span class="d"><b>${esc(d.name)}</b>${m.length ? `<small class="mod">${esc(m.join(' · '))}</small>` : ''}${i.allergy.length ? `<small class="al">${esc(i.allergy.join(', '))} allergy</small>` : ''}</span>
           <span class="who" title="${esc(i.who)}">${esc(i.who)}</span></button></li>`;
       }).join('')}</ul>
-      <div class="tk-f"><button class="btn ${bcls}" data-act="move" data-id="${o.id}" data-to="${to}">${label}</button></div></article>`;
+      ${changesHTML(o)}<div class="tk-f"><button class="btn ${bcls}" data-act="move" data-id="${o.id}" data-to="${to}">${label}</button></div></article>`;
   }
   let order = []; const upd = {}, startT = Date.now();
   function render() {
