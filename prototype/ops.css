@@ -123,3 +123,4 @@ select.input{appearance:auto}
 .bellbig{font-size:26px;flex-shrink:0;animation:pulse 1.4s ease-in-out 4}
 .callrow .btn{flex-shrink:0}
 @media (max-width:460px){.callrow{flex-wrap:wrap}.callrow .btn{width:100%}}
+.callrow.low{border-color:var(--warn-text)}

@@ -15,7 +15,7 @@ This repository holds the documents and the clickable prototype only. Product de
 
 ## Customer prototype
 
-The screen a customer sees after scanning the table QR code: name, meal preferences, a menu sorted for each person, dish customisation, add person, order status with the kitchen ticket, and the bill split (own order or equal, cash 16% or card 8% tax).
+After scanning the table QR code the customer lands on a home page with six cards: Live Order, Call Waiter (with a reason), Order Status, Games (Karahi Memory, Desi Food Quiz), Rewards (points by mobile number) and Review Us (low ratings go to the manager first). Live Order covers name, meal preferences, a menu sorted for each person, dish customisation, add person, order status with the kitchen ticket, and the bill split (own order or equal, cash 16% or card 8% tax).
 
 Online (private, open while signed in to claude.ai): https://claude.ai/artifact/1zrYtc4ykHfganoh2MQKXh
 

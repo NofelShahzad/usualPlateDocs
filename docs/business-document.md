@@ -36,7 +36,7 @@ Ek hi platform par kai restaurants chalte hain, aur har restaurant sirf apna men
 | Restaurant panel | Restaurant ka malik ya manager | Menu, tables aur QR codes, staff accounts, tax rate, sales reports |
 | POS | Cashier aur waiter | Order dalna, bill banana, split, cash ya card payment darj karna, raseed |
 | Kitchen screen | Kitchen staff | Orders, timer, preferences aur allergy alert |
-| Customer menu | Customer, QR scan se | Preferences, order, waiter bulana, bill |
+| Customer menu | Customer, QR scan se | Home page ke 6 cards: order, waiter bulana, order status, games, rewards, review; aur bill |
 
 ### Restaurant ka account kaise banega
 
@@ -60,6 +60,90 @@ Har restaurant apna menu khud banata aur jab chahe badalta hai:
 
 POS QR orders aur staff ke dale hue orders ko ek hi jagah jama karta hai. Is se dine-in, takeaway aur QR istemal na karne wale customers ka hisaab bhi usi system mein rehta hai. Din ke aakhir mein cash aur card ki closing report banti hai.
 
+## Customer ka home page
+
+Customer QR scan karta hai to pehle ek home page khulta hai jis par chhe (6) cards hain. Har card ek module kholta hai, aur card par us ka taaza haal likha hota hai, jaise "Cooking in the kitchen" ya "105 points".
+
+| Card | Kya karta hai | Card par kya likha aata hai |
+| --- | --- | --- |
+| Live Order | Menu, meal preferences, add person aur order | Basket mein kitni dishes hain |
+| Call Waiter | Waiter ko wajah ke saath bulana | Kitni dafa bulaya aur aakhri call ka waqt |
+| Order Status | Order kitchen se table tak | Order kis marhale par hai, saath mein jalti hui laal batti |
+| Games | Khana banne tak waqt guzarna | "Play while the food cooks" |
+| Rewards | Points, visit card aur inaam | Points aur member level |
+| Review Us | Khane aur service ki raye | Review diya ya nahi |
+
+Har page ke upar "ghar" ka button hai jo wapas home page par le jata hai.
+
+### Live Order
+
+Yeh wahi ordering flow hai jo neeche "Ordering ka poora flow" mein hai: naam, meal preferences, apna menu, add person, har dish customize, aur kitchen ko bhejna.
+
+- Jab tak kitchen ne cooking shuru nahi ki, naye dishes usi order mein jurti hain, aur customer order badal ya cancel kar sakta hai. Kitchen ticket par "UPDATED" aata hai.
+- Cooking shuru hone ke baad naye dishes alag order mein jati hain.
+
+### Call Waiter
+
+Customer wajah chunta hai, taake waiter pehle chakkar mein hi woh cheez le aaye:
+
+- Paani
+- Tissues
+- Extra raita ya chutney
+- Plates ya cutlery
+- Bill
+- Table saaf karna
+- Kuch aur
+
+Manager ki screen par tone bajti hai, aur upar laal patti aati hai: table number, wajah, waqt, aur aaj us table ne kitni dafa bulaya. "Attended" dabane se patti hat jati hai, lekin har call ka record "Waiter calls" tab mein rehta hai. Jo table baar baar bulaye, wahan service dheemi hai.
+
+### Order Status
+
+Chaar marhale: order mila, staff ne accept kiya, kitchen mein ban raha hai, table ki taraf aa raha hai. Status kitchen screen se live badalta hai. Yahin se customer "Change order", "Order more", waiter bulana aur bill dekhna kar sakta hai. Order na ho to "No order yet" aur menu ka button.
+
+### Games
+
+Khana banne tak customer ka waqt guzarta hai, aur jeetne par reward points milte hain (har game ke 10 points, har visit mein ek dafa).
+
+| Game | Kaise khela jata hai | Jeet |
+| --- | --- | --- |
+| Karahi Memory | 12 card ulte pare hain, 6 jori dhoondni hain | Saari joriyan mil jayen |
+| Desi Food Quiz | Pakistani khane par 5 sawal | 5 mein se 4 sahi |
+
+Baad mein restaurant apne sawal aur apne games daal sakega.
+
+### Rewards
+
+Customer sirf mobile number aur naam se member banta hai. Koi app ya password nahi, number hi card hai.
+
+| Kaam | Points |
+| --- | --- |
+| Har Rs 100 ka bill | 1 point |
+| Game jeetna | 10 points |
+| Review dena | 20 points |
+| Member banna | 50 points |
+
+| Inaam | Points |
+| --- | --- |
+| Free soft drink | 100 |
+| Free kheer ya gulab jamun | 250 |
+| Bill par Rs 500 kam | 500 |
+| Har 5vi visit par naan free | Visit card |
+
+- Member level: Bronze, 400 points par Silver, 1000 par Gold.
+- Inaam claim karne par ek code milta hai (jaise KK-4821), jo customer waiter ko dikhata hai.
+- Member banne se pehle kamaye points intezar karte hain, aur join karte hi mil jate hain.
+- Manager ki "Rewards" tab mein members, un ke points, visits aur claim kiye inaam nazar aate hain.
+- Points ke rules aur inaam restaurant khud tay karta hai.
+- Plans ki table ke mutabiq Rewards Premium plan mein hai.
+
+### Review Us
+
+Customer stars deta hai: overall, aur alag se khana, service aur safai. Phir "kya acha ya bura laga" ke tags chunta hai (jaise Tasty food, Slow service, Food was cold), aur chahe to likh bhi sakta hai.
+
+- **4 ya 5 stars:** customer se kaha jata hai ke Google par bhi review de. Is se naye customer restaurant ko dhoondte hain.
+- **1 se 3 stars:** review pehle manager ke paas jata hai, Google par nahi. Manager ki screen par tone bajti hai aur laal patti aati hai: "Visit the table before they leave". Is tarah shikayat customer ke jane se pehle door ho sakti hai.
+- Manager ki "Reviews" tab mein average stars (overall, khana, service, safai), sab se zyada aane wale tags, aur har review hota hai.
+
 ## Ordering ka poora flow
 
 Customer scan se review tak apne phone par rehta hai. Staff order accept karta aur khana serve karta hai, kitchen sirf apni screen dekhti hai.
@@ -67,7 +151,7 @@ Customer scan se review tak apne phone par rehta hai. Staff order accept karta a
 ```mermaid
 flowchart LR
   subgraph Customer ka phone
-    A[QR scan] --> B[Meal preferences<br/>add person, har ek ki alag]
+    A[QR scan] --> A2[Home page<br/>6 cards] --> B[Meal preferences<br/>add person, har ek ki alag]
     B --> C[Apna menu]
     C --> D[Order<br/>har dish customize]
   end
@@ -175,10 +259,10 @@ Pehla version sirf woh cheezein rakhta hai jin ke baghair order scan se bill tak
 | Kis ke liye | Pehla version | Baad mein |
 | --- | --- | --- |
 | Platform admin | Restaurant accounts banana, free trial, plans, subscription status, account band ya chalu karna | Subscription ki automatic payment, platform reports |
-| Restaurant malik | Customizable menu, ingredients, tables aur QR, staff accounts, cash aur card ke tax rates, din ki sales | Preferences ki report, kai branches |
+| Restaurant malik | Customizable menu, ingredients, tables aur QR, staff accounts, cash aur card ke tax rates, din ki sales, waiter calls ka record, reviews, rewards members | Preferences ki report, kai branches |
 | POS aur staff | Order dalna, accept karna, bill, split, cash ya card darj karna, raseed, closing report, waiter calls, floor map | Staff reports, stock |
 | Kitchen | Screen par orders, timer, har shakhs ki preferences aur allergy alert | Station ke hisaab se taqseem (tandoor, curry, drinks) |
-| Customer | QR menu, meal preferences, add person, customization, order status, call waiter, bill aur split | Online payment, tip, review, rewards, games, WiFi |
+| Customer | Home page ke 6 cards (Live Order, Call Waiter, Order Status, Games, Rewards, Review Us), QR menu, meal preferences, add person, customization, bill aur split | Online payment, tip, WiFi, restaurant ke apne games |
 
 Pehle version mein har shakhs ka hissa system nikalta hai, aur payment cash ya restaurant ki apni card machine se hoti hai.
 

@@ -27,8 +27,18 @@ function seedDB() {
   const paid = [[3240, 'cash'], [5120, 'card'], [1890, 'cash'], [7460, 'card'], [2650, 'card'], [980, 'cash'], [4310, 'card'], [6200, 'cash'], [3575, 'card'], [1490, 'cash'], [8840, 'card'], [2299, 'cash']]
     .map(([food, method], i) => ({ id: 1 + i, food, method, tax: r2(food * TAX[method]), at: now - (11 - i) * 22 * MIN }));
   // Earlier waiter calls today, for the manager's call log.
-  const calls = [[2, 52], [9, 41], [9, 33], [3, 20], [6, 4]].map(([table, m], i) => ({ id: i + 1, table, at: now - m * MIN, done: m > 10 }));
-  return { orders, paid, calls, nextId: 200 };
+  const calls = [[2, 52, 'Water'], [9, 41, 'Extra raita or chutney'], [9, 33, 'Tissues'], [3, 20, 'Plates or cutlery'], [6, 4, 'Water']].map(([table, m, reason], i) => ({ id: i + 1, table, reason, at: now - m * MIN, done: m > 10 }));
+  // Reviews left from the table phones today; low ones reach the manager first.
+  const reviews = [[3, 140, 5, 5, 4, 5, ['Tasty food', 'Friendly staff'], 'Best karahi in town, will come again.', 'Usman'],
+    [7, 95, 4, 5, 3, 4, ['Tasty food', 'Slow service'], 'Food was great, but it took a while on a busy night.', 'Mehwish'],
+    [2, 50, 2, 3, 1, 3, ['Slow service', 'Food was cold'], 'Waited 40 minutes and the naan was cold.', 'Bilal'],
+    [9, 30, 5, 5, 5, 5, ['Good value', 'Clean place'], '', 'Fatima'],
+    [6, 12, 4, 4, 4, 4, ['Fast service'], '', 'Guest']]
+    .map(([table, m, overall, food, service, clean, tags, text, name], i) => ({ id: i + 1, table, at: now - m * MIN, overall, food, service, clean, tags, text, name }));
+  // Rewards members (demo numbers).
+  const members = [['Fatima', '03000000101', 1180, 12, 3], ['Usman', '03000000102', 620, 7, 1], ['Mehwish', '03000000103', 310, 4, 0], ['Bilal', '03000000104', 90, 1, 0]]
+    .map(([name, phone, points, visits, redeemed]) => ({ name, phone, points, visits, redeemed, joined: now - visits * 9 * 24 * 60 * MIN, last: now - 60 * MIN }));
+  return { orders, paid, calls, reviews, members, nextId: 200 };
 }
 /* With server.py running, every device shares one copy of the orders (phone -> kitchen TV -> POS).
    Without it (plain file or claude.ai link), orders stay in this browser's localStorage. */
@@ -75,10 +85,10 @@ function pushOrder(table, src, items) {
   return mutate(db => { const o = { id: db.nextId++, table, src, at: Date.now(), status: 'new', items }; db.orders.push(o); return o; });
 }
 function updateOrder(id, fn) { return mutate(db => { const o = db.orders.find(x => x.id === id); if (o) fn(o); return o; }); }
-function callWaiter(table) {
+function callWaiter(table, reason = 'Waiter') {
   return mutate(db => {
     db.calls ||= [];
-    db.calls.push({ id: (db.calls.at(-1)?.id || 0) + 1, table, at: Date.now(), done: false });
+    db.calls.push({ id: (db.calls.at(-1)?.id || 0) + 1, table, reason, at: Date.now(), done: false });
     const o = db.orders.filter(x => x.table === table && !['paid', 'cancelled'].includes(x.status)).pop(); if (o) o.waiter = true;
     return db.calls.filter(c => c.table === table).length;
   });

@@ -1,7 +1,7 @@
 
 const S = {
-  screen: 'welcome', people: [], active: null, cart: [], sent: [], cat: CATS[0],
-  split: 'own', pay: 'cash', step: 0, editing: null, waiter: false,
+  screen: 'home', people: [], active: null, cart: [], sent: [], cat: CATS[0],
+  split: 'own', pay: 'cash', step: 0, editing: null, waiter: 0,
 };
 let uid = 1, timer = null;
 
@@ -50,8 +50,6 @@ function welcome() {
       <li><i>2</i><span><b>Order for the whole table</b> from this one phone, each person separately.</span></li>
       <li><i>3</i><span><b>Split the bill</b> equally, or everyone pays for their own order.</span></li>
     </ol>
-    <p class="small muted">No app, no sign-up. Powered by UsualPlate.</p>
-    <p class="small muted">Staff screens for this demo: <a href="kitchen.html">Kitchen</a> · <a href="pos.html">POS</a> · <a href="manager.html">Manager</a></p>
   </div>`;
 }
 
@@ -135,6 +133,7 @@ function cart() {
 
 const STEPS = ['Order received', 'Accepted by staff', 'Cooking in the kitchen', 'On its way to your table'];
 function status() {
+  if (!S.sent.length) return `<div class="empty fade"><h2>No order yet</h2><p>When you send an order, you can follow it here, from the kitchen to your table.</p><button class="btn btn-primary" data-act="order">See the menu</button></div>`;
   const live = API && S.orderId ? DB.orders.find(o => o.id === S.orderId) : null; // real kitchen progress when the demo server runs
   if (live) S.step = { new: 1, cooking: 2, ready: 3, served: 4, paid: 4 }[live.status] ?? S.step;
   const all = S.sent;
@@ -196,6 +195,7 @@ function done() {
   return `<div class="pad stack fade" style="text-align:center">
     <div style="font-size:56px;margin-top:24px">🍽️</div><h2 style="font-size:28px">Thank you!</h2>
     <p class="muted">A waiter is bringing the ${S.pay === 'card' ? 'card machine' : 'bill'} to table 5.</p>
+    <div class="note" style="text-align:left">⭐ ${esc(S.paidMsg || '')}</div>
     <div class="card" style="text-align:left"><b>Remember everyone's preferences for next time?</b>
       <p class="small muted">Next time you scan, the menu is ready for you. You can delete them any time.</p>
       <div class="row"><button class="btn btn-primary" style="flex:1" data-act="remember">Yes, remember</button><button class="btn btn-ghost" style="flex:1" data-act="restart">No thanks</button></div></div>
@@ -255,13 +255,16 @@ function bar() {
     case 'prefs': return b('Show my menu', '→', 'prefsdone');
     case 'menu': return n ? b(`View order · ${n} item${n > 1 ? 's' : ''}`, rs(sum), 'tocart', 'btn-accent') : '';
     case 'cart': return S.editOrder ? b(S.cart.length ? 'Update order' : 'Cancel order', S.cart.length ? rs(sum) : '', 'send', 'btn-accent') : S.cart.length ? b(editable() ? 'Add to my order' : 'Send to kitchen', rs(sum), 'send', 'btn-accent') : '';
-    case 'status': return b('View bill and split', '→', 'tobill');
+    case 'status': return S.sent.length ? b('View bill and split', '→', 'tobill') : '';
+    case 'home': return n ? b(`View order · ${n} item${n > 1 ? 's' : ''}`, rs(sum), 'tocart', 'btn-accent') : '';
+    case 'review': return S.rv?.overall && !S.reviewed ? b('Send review', '', 'sendreview', 'btn-accent') : '';
     case 'bill': return b(S.pay === 'card' ? 'Ask for card machine' : 'Pay cash at table', rs(billData().grand, 1), 'paid', 'btn-accent');
     default: return '';
   }
 }
 function render() {
-  $('#screen').innerHTML = { welcome, prefs, menu, cart, status, bill, done }[S.screen]();
+  $('#screen').innerHTML = { welcome, prefs, menu, cart, status, bill, done, ...HUB_SCREENS }[S.screen]();
+  $('#homebtn').hidden = S.screen === 'home';
   const h = bar(); $('#bar').innerHTML = h; $('#bar').classList.toggle('show', !!h);
 }
 
@@ -331,14 +334,15 @@ document.addEventListener('click', e => {
       S.editOrder = ex.id; S.editBackup = S.sent.filter(c => c.oid === ex.id);
       S.cart = S.editBackup.map(c => ({ ...c, leave: [...c.leave] })); S.sent = S.sent.filter(c => c.oid !== ex.id); go('cart');
     },
-    waiter: () => { S.waiter = (S.waiter || 0) + 1; callWaiter(5); render(); toast(S.waiter > 1 ? `Called again (${S.waiter} times). A waiter is coming to table 5.` : 'A waiter is coming to table 5'); },
+    waiter: waiterSheet,
     tobill: () => go('bill'),
     split: () => { S.split = v; render(); }, pay: () => { S.pay = v; render(); },
-    paid: () => { flagTable(5, 'bill'); go('done'); },
+    paid: () => { flagTable(5, 'bill'); S.paidMsg = onPaid(billData().grand); go('done'); },
     remember: () => { toast('Preferences saved for next visit'); A.restart(); },
-    restart: () => { Object.assign(S, { screen: 'welcome', people: [], active: null, cart: [], sent: [], step: 0, waiter: false, split: 'own', pay: 'cash' }); render(); scrollTo(0, 0); },
+    restart: () => { Object.assign(S, { screen: 'home', people: [], active: null, cart: [], sent: [], step: 0, waiter: 0, lastCall: null, split: 'own', pay: 'cash', orderId: null, rv: null, reviewed: false, won: {}, game: null, pending: 0 }); render(); scrollTo(0, 0); },
   };
   if (A[a]) { e.preventDefault(); A[a](); }
+  else if (HUB_ACTS[a]) { e.preventDefault(); HUB_ACTS[a](v, t); }
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeSheet();
@@ -361,6 +365,6 @@ function startTimer() { clearInterval(timer); timer = setInterval(() => { if (S.
   S.screen = to; if (q.get('pay') === 'card') S.pay = 'card'; if (q.get('split') === 'equal') S.split = 'equal';
 })();
 try { const th = localStorage.getItem('up-theme'); if (th) document.documentElement.dataset.skin = th; } catch { }
-onDB(() => { if (S.screen === 'status') render(); });
+onDB(() => { if (S.screen === 'status' || S.screen === 'home') render(); });
 render();
 if (new URLSearchParams(location.search).has('check')) setTimeout(() => { const w = document.documentElement.scrollWidth; document.title = 'W=' + w + ' vw=' + innerWidth + [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.people,.tabs,.reco,.sheet,.bar,.toast'); }).slice(0, 5).map(e => ' ' + e.className).join(''); }, 300);
