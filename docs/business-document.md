@@ -69,7 +69,7 @@ Customer QR scan karta hai to pehle ek home page khulta hai jis par chhe (6) car
 | Live Order | Menu, meal preferences, add person aur order | Basket mein kitni dishes hain |
 | Call Waiter | Waiter ko wajah ke saath bulana | Kitni dafa bulaya aur aakhri call ka waqt |
 | Order Status | Order kitchen se table tak | Order kis marhale par hai, saath mein jalti hui laal batti |
-| Games | Khana banne tak waqt guzarna | "Play while the food cooks" |
+| Games | Tic Tac Toe: computer, apni table, ya doosri table ke saath | Doosri table ka invite aaya ho to woh |
 | Rewards | Points, visit card aur inaam | Points aur member level |
 | Review Us | Khane aur service ki raye | Review diya ya nahi |
 
@@ -102,14 +102,20 @@ Chaar marhale: order mila, staff ne accept kiya, kitchen mein ban raha hai, tabl
 
 ### Games
 
-Khana banne tak customer ka waqt guzarta hai, aur jeetne par reward points milte hain (har game ke 10 points, har visit mein ek dafa).
+Games mein ek hi game hai: **Tic Tac Toe**. Teen line mein teen nishan lagane wala jeetta hai. Teen tareeqe se khela jata hai:
 
-| Game | Kaise khela jata hai | Jeet |
-| --- | --- | --- |
-| Karahi Memory | 12 card ulte pare hain, 6 jori dhoondni hain | Saari joriyan mil jayen |
-| Desi Food Quiz | Pakistani khane par 5 sawal | 5 mein se 4 sahi |
+| Tareeqa | Kaise |
+| --- | --- |
+| Computer ke saath | Customer akela computer se khelta hai. Computer jaan boojh kar kabhi kabhi ghalti karta hai, taake jeetna mumkin ho. |
+| Apni table par, do players | Ek hi phone par, X aur O baari baari. Phone ek doosre ko pakrate hain. |
+| Doosri table ke saath | Customer table number chun kar invite bhejta hai. Doosri table ke phone par invite aata hai (tone aur paighaam ke saath), aur woh "Play" ya "No thanks" dabata hai. Phir dono apne apne phone se khelte hain, aur har chaal live doosre phone par nazar aati hai. |
 
-Baad mein restaurant apne sawal aur apne games daal sakega.
+- Invite 5 minute tak khula rehta hai.
+- Doosri table ko sirf table number aur pehla naam nazar aata hai.
+- Har round ke baad score jurta hai. "Play again" par pehli chaal doosra player chalta hai.
+- Koi "Leave game" dabaye to doosre phone par likha aata hai ke woh table game chhor gayi.
+- Jeetne par 10 reward points milte hain, har visit mein ek dafa. Computer ya doosri table se jeetne par points milte hain, ek phone par apas mein khelne par nahi.
+- Har table ka QR link apna table number saath rakhta hai (index.html?table=7), isi se invite sahi table tak pohanchta hai.
 
 ### Rewards
 
@@ -118,7 +124,7 @@ Customer sirf mobile number aur naam se member banta hai. Koi app ya password na
 | Kaam | Points |
 | --- | --- |
 | Har Rs 100 ka bill | 1 point |
-| Game jeetna | 10 points |
+| Tic Tac Toe jeetna | 10 points |
 | Review dena | 20 points |
 | Member banna | 50 points |
 
@@ -262,7 +268,7 @@ Pehla version sirf woh cheezein rakhta hai jin ke baghair order scan se bill tak
 | Restaurant malik | Customizable menu, ingredients, tables aur QR, staff accounts, cash aur card ke tax rates, din ki sales, waiter calls ka record, reviews, rewards members | Preferences ki report, kai branches |
 | POS aur staff | Order dalna, accept karna, bill, split, cash ya card darj karna, raseed, closing report, waiter calls, floor map | Staff reports, stock |
 | Kitchen | Screen par orders, timer, har shakhs ki preferences aur allergy alert | Station ke hisaab se taqseem (tandoor, curry, drinks) |
-| Customer | Home page ke 6 cards (Live Order, Call Waiter, Order Status, Games, Rewards, Review Us), QR menu, meal preferences, add person, customization, bill aur split | Online payment, tip, WiFi, restaurant ke apne games |
+| Customer | Home page ke 6 cards (Live Order, Call Waiter, Order Status, Games, Rewards, Review Us), QR menu, meal preferences, add person, customization, bill aur split | Online payment, tip, WiFi, aur games |
 
 Pehle version mein har shakhs ka hissa system nikalta hai, aur payment cash ya restaurant ki apni card machine se hoti hai.
 

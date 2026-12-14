@@ -42,7 +42,7 @@ function go(screen) { S.screen = screen; render(); window.scrollTo({ top: 0 }); 
 function welcome() {
   return `<div class="pad stack fade">
     <div class="hero"><img src="${IMG('special-karahi')}" alt="">
-      <div><div class="eyebrow" style="color:var(--gold)">Welcome to table 5</div><h1>Order from your phone, the way you like it.</h1></div></div>
+      <div><div class="eyebrow" style="color:var(--gold)">Welcome to table ${TABLE}</div><h1>Order from your phone, the way you like it.</h1></div></div>
     <label class="field"><span>What should we call you?</span>
       <input class="input" id="nm" maxlength="40" autocomplete="given-name" placeholder="Your name" value="${esc(S.people[0]?.name || '')}"></label>
     <ol class="steps small">
@@ -146,7 +146,7 @@ function status() {
     ${editable() ? `<button class="btn btn-ghost btn-block" data-act="editorder">✎ Change order <small>· kitchen hasn't started yet</small></button>` : ''}
     <h3 style="margin-top:20px">What the kitchen sees</h3>
     <p class="small muted" style="margin:0">Every dish carries the name and preferences of the person it is for.</p>
-    <div class="ticket">KHYBER KOYLA KARAHI · KITCHEN · T5<hr>${all.map(c => {
+    <div class="ticket">KHYBER KOYLA KARAHI · KITCHEN · T${TABLE}<hr>${all.map(c => {
       const d = dish(c.dish), p = person(c.for), i = { allergy: p && p.prefs.allergy.length };
       const m = [d.sizes.length > 1 ? c.size : '', d.spice ? c.spice : '', ...c.leave.map(l => 'NO ' + l.toUpperCase())].filter(Boolean);
       return `<div>${c.qty}x ${esc(d.name.toUpperCase())}${m.length ? ' · ' + esc(m.join(' · ')) : ''}<br>&nbsp;&nbsp;→ ${esc(p ? p.name : 'SHARED')}${i.allergy ? ` <span class="al">${esc(p.prefs.allergy.join('/').toUpperCase())} ALLERGY</span>` : ''}</div>`;
@@ -175,7 +175,7 @@ function billData() {
 function bill() {
   const b = billData(), pct = Math.round(b.rate * 100);
   return `<div class="pad stack fade">
-    <div class="eyebrow">Bill · Table 5</div><h2 style="font-size:26px">How do you want to split?</h2>
+    <div class="eyebrow">Bill · Table ${TABLE}</div><h2 style="font-size:26px">How do you want to split?</h2>
     <div class="seg" role="group" aria-label="Split">
       <button aria-pressed="${S.split === 'own'}" data-act="split" data-v="own">Own order<small>pay for what you ate</small></button>
       <button aria-pressed="${S.split === 'equal'}" data-act="split" data-v="equal">Equal split<small>total ÷ ${S.people.length}</small></button></div>
@@ -194,7 +194,7 @@ function bill() {
 function done() {
   return `<div class="pad stack fade" style="text-align:center">
     <div style="font-size:56px;margin-top:24px">🍽️</div><h2 style="font-size:28px">Thank you!</h2>
-    <p class="muted">A waiter is bringing the ${S.pay === 'card' ? 'card machine' : 'bill'} to table 5.</p>
+    <p class="muted">A waiter is bringing the ${S.pay === 'card' ? 'card machine' : 'bill'} to table ${TABLE}.</p>
     <div class="note" style="text-align:left">⭐ ${esc(S.paidMsg || '')}</div>
     <div class="card" style="text-align:left"><b>Remember everyone's preferences for next time?</b>
       <p class="small muted">Next time you scan, the menu is ready for you. You can delete them any time.</p>
@@ -317,13 +317,13 @@ document.addEventListener('click', e => {
       } else if (S.editOrder) {                      // kitchen started while the customer was editing
         const orig = new Set(S.editBackup.map(c => c.u)), extra = S.cart.filter(c => !orig.has(c.u));
         S.sent.push(...S.editBackup);
-        if (extra.length) { const id = pushOrder(5, 'QR', extra.map(toItem)).id; extra.forEach(c => c.oid = id); S.sent.push(...extra); S.orderId = id; }
+        if (extra.length) { const id = pushOrder(TABLE, 'QR', extra.map(toItem)).id; extra.forEach(c => c.oid = id); S.sent.push(...extra); S.orderId = id; }
         toast(`The kitchen already started cooking, so the order can't be changed.${extra.length ? ' New dishes went as an extra order.' : ''}`);
       } else if (ex) {                               // ordering more before cooking starts: same order
         updateOrder(ex.id, o => { o.items.push(...items); o.updatedAt = Date.now(); }); tag(ex.id); S.sent.push(...S.cart);
         toast('Added to your order. The kitchen hasn\'t started yet.');
       } else {
-        S.orderId = pushOrder(5, 'QR', items).id; tag(S.orderId); S.sent.push(...S.cart); S.step = 0;
+        S.orderId = pushOrder(TABLE, 'QR', items).id; tag(S.orderId); S.sent.push(...S.cart); S.step = 0;
         toast('Order sent to the kitchen'); if (!API) startTimer();
       }
       S.cart = []; S.editOrder = null; S.editBackup = null; go(S.sent.length ? 'status' : 'menu');
@@ -337,7 +337,7 @@ document.addEventListener('click', e => {
     waiter: waiterSheet,
     tobill: () => go('bill'),
     split: () => { S.split = v; render(); }, pay: () => { S.pay = v; render(); },
-    paid: () => { flagTable(5, 'bill'); S.paidMsg = onPaid(billData().grand); go('done'); },
+    paid: () => { flagTable(TABLE, 'bill'); S.paidMsg = onPaid(billData().grand); go('done'); },
     remember: () => { toast('Preferences saved for next visit'); A.restart(); },
     restart: () => { Object.assign(S, { screen: 'home', people: [], active: null, cart: [], sent: [], step: 0, waiter: 0, lastCall: null, split: 'own', pay: 'cash', orderId: null, rv: null, reviewed: false, won: {}, game: null, pending: 0 }); render(); scrollTo(0, 0); },
   };
@@ -365,6 +365,8 @@ function startTimer() { clearInterval(timer); timer = setInterval(() => { if (S.
   S.screen = to; if (q.get('pay') === 'card') S.pay = 'card'; if (q.get('split') === 'equal') S.split = 'equal';
 })();
 try { const th = localStorage.getItem('up-theme'); if (th) document.documentElement.dataset.skin = th; } catch { }
-onDB(() => { if (S.screen === 'status' || S.screen === 'home') render(); });
+onDB(() => { gameEvents(); if (['status', 'home', 'games', 'ttt'].includes(S.screen) && !$('#sheet').classList.contains('show')) render(); });
+$('.table-chip').textContent = 'Table ' + TABLE;
+gameEvents(); // remember invites already open, so only new ones pop up
 render();
 if (new URLSearchParams(location.search).has('check')) setTimeout(() => { const w = document.documentElement.scrollWidth; document.title = 'W=' + w + ' vw=' + innerWidth + [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.people,.tabs,.reco,.sheet,.bar,.toast'); }).slice(0, 5).map(e => ' ' + e.className).join(''); }, 300);
