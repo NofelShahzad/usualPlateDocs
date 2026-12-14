@@ -35,7 +35,7 @@ const MenuMod = {
       <div class="kpis"><div class="kpi"><small>Dishes on the menu</small><b>${live.length}</b></div><div class="kpi"><small>Available now</small><b>${live.filter(d => !d.off).length}</b></div>
         <div class="kpi"><small>Sold out</small><b>${live.filter(d => d.off).length}</b></div><div class="kpi"><small>Categories</small><b>${m.cats.length}</b></div></div>
       <div class="mod-bar"><input class="input" id="m-q" type="search" placeholder="Search dishes" value="${esc(st.q)}" aria-label="Search dishes">
-        <button class="btn btn-ghost" data-act="m-cats">Categories</button><button class="btn btn-primary" data-act="m-new">+ Add dish</button></div>
+        <button class="btn btn-ghost" data-act="m-cats">Categories</button><button class="btn btn-ghost" data-act="m-prefs">Preferences</button><button class="btn btn-primary" data-act="m-new">+ Add dish</button></div>
       <div class="chips"><button class="chip" aria-pressed="${!st.cat}" data-act="m-cat" data-v="">All · ${live.length}</button>${m.cats.map(c => `<button class="chip" aria-pressed="${st.cat === c}" data-act="m-cat" data-v="${esc(c)}">${esc(c)} · ${count(c)}</button>`).join('')}</div>
       <div class="card mtable">${rows.map(d => `<div class="mt-row${d.off ? ' off' : ''}">
           <div class="mimg">${d.img ? `<img class="ph" src="${IMG(d.img)}" alt="">` : `<div class="ph blank">${esc(d.name[0])}</div>`}</div>
@@ -63,9 +63,9 @@ const MenuMod = {
         <button type="button" class="link" data-act="m-szadd" style="align-self:flex-start">+ Add a size</button></div>
       <div class="chips"><button type="button" class="chip" aria-pressed="${!!e.veg}" data-act="m-flag" data-v="veg">Vegetarian</button><button type="button" class="chip" aria-pressed="${!!e.spice}" data-act="m-flag" data-v="spice">Customer picks spice level</button>
         <button type="button" class="chip" aria-pressed="${!!e.share}" data-act="m-flag" data-v="share">Usually shared</button><button type="button" class="chip${e.off ? ' danger' : ''}" aria-pressed="${!!e.off}" data-act="m-flag" data-v="off">Sold out today</button></div>
-      <div class="field"><span>Contains (customers can ask to leave out)</span>${checks('contains', OPT.avoid)}</div>
-      <div class="field"><span>Allergens (the kitchen gets an alert)</span>${checks('allergens', OPT.allergy)}</div>
-      <div class="field"><span>Diet tags</span><div class="chips">${OPT.diet.map(x => `<button type="button" class="chip" aria-pressed="${(e.tags || []).includes(x)}" data-act="m-tag" data-v="${x}">${x}</button>`).join('')}</div></div>
+      <div class="field"><span>Contains (customers can ask to leave out)</span>${checks('contains', optsOf(m).avoid)}</div>
+      <div class="field"><span>Allergens (the kitchen gets an alert)</span>${checks('allergens', optsOf(m).allergy)}</div>
+      <div class="field"><span>Diet tags</span><div class="chips">${optsOf(m).diet.map(x => `<button type="button" class="chip" aria-pressed="${(e.tags || []).includes(x)}" data-act="m-tag" data-v="${x}">${x}</button>`).join('')}</div></div>
       <p class="small auth-err" role="alert">${esc(this.st.err)}</p>
       <button class="btn btn-primary btn-block" data-act="m-save">${e.id ? 'Save changes' : 'Add to menu'}</button></div>`;
   },
@@ -77,6 +77,24 @@ const MenuMod = {
         <button class="x" data-act="m-cup" data-v="${i}" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button class="x" data-act="m-cdel" data-v="${i}" aria-label="Remove category" title="${n ? n + ' dishes in it' : 'Remove'}"${n ? ' disabled' : ''}>×</button></div>`; }).join('')}
       <div class="cat-row"><input class="input" id="m-newcat" maxlength="30" placeholder="New category, e.g. Breakfast"><button class="btn btn-primary btn-sm" data-act="m-cadd">Add</button></div>
       <p class="small auth-err" role="alert" id="m-cerr"></p></div>`);
+  },
+  prefsSheet(ctx) {
+    const m = menuOf(ctx.db()), o = optsOf(m), live = m.dishes.filter(d => !d.gone);
+    const used = (k, x) => live.filter(d => k === 'diet' ? (d.tags || []).includes(x) : (d[k === 'allergy' ? 'allergens' : 'contains'] || []).includes(x.toLowerCase())).length;
+    const G = [['diet', 'Diet', 'Customers pick these; dishes with the same diet tag show first.', 'e.g. Keto'], ['allergy', 'Allergies', 'Dishes that contain one get a warning and a red kitchen alert.', 'e.g. Soy'], ['avoid', 'Leave out', 'Ingredients customers can ask to leave out.', 'e.g. Tomato']];
+    ctx.sheet(`${xBtn}<div class="pad stack" style="padding-top:24px"><h2 style="font-size:22px">Meal preferences</h2><p class="small muted" style="margin:0">What customers can choose before they order. Renaming or removing one also changes the dishes that use it. Spice stays Mild, Medium, Hot.</p>
+      ${G.map(([k, t, sub, ph]) => `<h3 style="margin:10px 0 0">${t}</h3><p class="small muted" style="margin:0">${sub}</p>
+        ${o[k].map((x, i) => { const n = used(k, x); return `<div class="cat-row"><input class="input" data-mo="${k}" data-i="${i}" value="${esc(x)}" maxlength="30" aria-label="${t} name"><span class="small muted">${n} dish${n === 1 ? '' : 'es'}</span><button class="x" data-act="m-odel" data-k="${k}" data-v="${i}" aria-label="Remove ${esc(x)}">×</button></div>`; }).join('')}
+        <div class="cat-row"><input class="input" id="m-newo-${k}" maxlength="30" placeholder="New, ${ph}"><span></span><button class="btn btn-primary btn-sm" data-act="m-oadd" data-k="${k}">Add</button></div>`).join('')}
+      <p class="small auth-err" role="alert" id="m-cerr"></p></div>`);
+  },
+  // Rename (to = new name) or remove (to = null) a preference choice, in the list and in every dish that uses it.
+  renameOpt(mm, k, old, to) {
+    mm.opts = optsOf(mm); const list = mm.opts[k], i = list.indexOf(old); if (i < 0) return false;
+    if (to == null) list.splice(i, 1); else list[i] = to;
+    const f = k === 'diet' ? 'tags' : k === 'allergy' ? 'allergens' : 'contains', key = k === 'diet' ? old : old.toLowerCase(), nk = to == null ? null : k === 'diet' ? to : to.toLowerCase();
+    mm.dishes.forEach(d => { const a = d[f]; if (!a || !a.includes(key)) return; d[f] = nk == null ? a.filter(x => x !== key) : a.map(x => x === key ? nk : x); });
+    return true;
   },
   saveMenu(ctx, fn, what) { const ok = ctx.save(db => { db.menu = JSON.parse(JSON.stringify(menuOf(db))); return fn(db.menu); }, what); return ok; },
   act(a, el, ctx) {
@@ -110,6 +128,13 @@ const MenuMod = {
     }
     if (a === 'm-dodel') { const d = menuOf(ctx.db()).dishes.find(x => x.id === v); if (this.saveMenu(ctx, m => { m.dishes.find(x => x.id === v).gone = true; return true; }, `Menu: removed ${d.name}`)) { ctx.close(); ctx.toast(`${d.name} removed`); } }
     if (a === 'm-cats') this.catsSheet(ctx);
+    if (a === 'm-prefs') this.prefsSheet(ctx);
+    if (a === 'm-oadd') {
+      const k = el.dataset.k, n = $('#m-newo-' + k).value.trim(), o = optsOf(menuOf(ctx.db()));
+      if (!n) return; if (o[k].some(x => x.toLowerCase() === n.toLowerCase())) { $('#m-cerr').textContent = `${n} is already there.`; return; }
+      if (this.saveMenu(ctx, mm => { mm.opts = optsOf(mm); mm.opts[k].push(n); return true; }, `Menu: new preference ${n}`)) { this.prefsSheet(ctx); ctx.toast(`${n} added`); }
+    }
+    if (a === 'm-odel') { const k = el.dataset.k, x = optsOf(menuOf(ctx.db()))[k][+v]; if (this.saveMenu(ctx, mm => this.renameOpt(mm, k, x, null), `Menu: removed preference ${x}`)) { this.prefsSheet(ctx); ctx.toast(`${x} removed`); } }
     if (a === 'm-cadd') {
       const n = $('#m-newcat').value.trim(); const m = menuOf(ctx.db());
       if (!n) return; if (m.cats.some(c => c.toLowerCase() === n.toLowerCase())) { $('#m-cerr').textContent = 'That category is already there.'; return; }
@@ -134,6 +159,13 @@ const MenuMod = {
       };
       img.onerror = () => { this.st.err = 'That photo could not be read.'; this.openForm(ctx); };
       img.src = URL.createObjectURL(f); return;
+    }
+    if (el.dataset.mo) {
+      const k = el.dataset.mo, o = optsOf(menuOf(ctx.db())), old = o[k][+el.dataset.i], n = el.value.trim();
+      if (!n || n === old) { el.value = old; return; }
+      if (o[k].some(x => x !== old && x.toLowerCase() === n.toLowerCase())) { $('#m-cerr').textContent = `${n} is already there.`; el.value = old; return; }
+      if (this.saveMenu(ctx, mm => this.renameOpt(mm, k, old, n), `Menu: renamed preference ${old} to ${n}`)) { this.prefsSheet(ctx); ctx.toast('Renamed'); }
+      return;
     }
     if (el.dataset.mc == null) return;
     const i = +el.dataset.mc, m = menuOf(ctx.db()), old = m.cats[i], n = el.value.trim();

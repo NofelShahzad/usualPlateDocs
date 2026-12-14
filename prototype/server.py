@@ -145,6 +145,13 @@ def menu_problem(m):
     try:
         cats, dishes = m["cats"], m["dishes"]
         assert isinstance(cats, list) and all(isinstance(c, str) and c.strip() for c in cats)
+        opts = m.get("opts")
+        if opts is not None:
+            for k in ("diet", "allergy", "avoid"):
+                lst = opts[k]
+                assert isinstance(lst, list) and all(isinstance(x, str) and 0 < len(x.strip()) <= 30 for x in lst)
+                if len({x.lower() for x in lst}) != len(lst):
+                    return "A meal preference appears twice"
         ids = set()
         for d in dishes:
             assert d["id"] not in ids

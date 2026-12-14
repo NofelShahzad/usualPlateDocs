@@ -56,7 +56,11 @@ function applyMenu(db) {
   MENU.splice(0, MENU.length, ...live);
   CATS.splice(0, CATS.length, ...m.cats.filter(c => live.some(d => d.cat === c)));
   MENU_ALL.splice(0, MENU_ALL.length, ...m.dishes, ...MENU_DEFAULT.filter(d => !m.dishes.some(x => x.id === d.id)));
+  const o = optsOf(m); ['diet', 'allergy', 'avoid'].forEach(k => OPT[k].splice(0, OPT[k].length, ...o[k]));
 }
+// Meal preference choices (diet, allergies, leave out) are part of each restaurant's menu: m.opts. Spice stays Mild, Medium, Hot.
+const OPT_DEFAULT = { diet: ['Vegetarian', 'Vegan', 'High protein', 'Low carb', 'Sugar-free'], allergy: ['Nuts', 'Dairy', 'Gluten', 'Egg', 'Seafood'], avoid: ['Onion', 'Garlic', 'Coriander', 'Green chilli'] };
+const optsOf = m => ({ ...JSON.parse(JSON.stringify(OPT_DEFAULT)), ...((m && m.opts) || {}) });
 const OPT = {
   diet: ['Vegetarian', 'Vegan', 'High protein', 'Low carb', 'Sugar-free'],
   allergy: ['Nuts', 'Dairy', 'Gluten', 'Egg', 'Seafood'],

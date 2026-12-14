@@ -108,6 +108,8 @@ Prototype mein POS ab is tarah chalta hai. Yeh sirf demo hai, asal development b
 
 **Menu module (owner aur manager).** Portal ke Menu module mein:
 - Dish jodna, badalna aur hatana (CRUD): naam, category, photo (optional: list se chunein ya apni photo upload karein), description, sizes aur har size ki qeemat, veg, mirch ka darja, kya cheez nikalwai ja sakti hai, allergens aur diet tags.
+
+**Categories aur meal preferences:** owner, manager aur super admin menu module se categories bana, badal, upar neeche aur hata sakte hain. Isi tarah meal preferences ki list (diet, allergies, leave out) mein naya option daal, naam badal ya hata sakte hain. Naam badalne ya hatane par us option wali dishes bhi khud update hoti hain. Customer ko yehi list nazar aati hai. Spice level Mild, Medium, Hot hi rehta hai. Floor manager, waiter aur cashier yeh nahi badal sakte.
 - Ek tap se dish ko "sold out" ya dobara "available" karna.
 - Categories jodna, naam badalna, tarteeb badalna, aur khaali category hatana.
 - Tabdeeli foran customer ke phone, kitchen aur POS par nazar aati hai.
